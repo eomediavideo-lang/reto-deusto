@@ -51,6 +51,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .leg span{display:flex;align-items:center;gap:6px}.leg i{width:16px;height:16px;border-radius:4px;display:inline-block}
 .leg i.ok{background:var(--red)}.leg i.casi{background:var(--yel)}.leg i.no{background:#2a2d33;border:1px solid var(--gry)}
 .enviar{display:block;width:100%;margin-top:10px}
+.aro{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--red);aspect-ratio:1;height:auto!important;pointer-events:none}.aro.falta{border-color:var(--yel);border-style:dashed}
+#cbb{cursor:crosshair}
+.cartas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.carta{position:relative;padding:0;border:2px solid var(--ln);border-radius:10px;overflow:hidden;background:#0b0c0f;min-height:44px}
+.carta img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.carta b{position:absolute;top:6px;left:6px;min-width:30px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:16px;background:rgba(0,0,0,.55);color:#fff}
+.carta b:empty{display:none}.carta.sel{border-color:var(--red)}.carta.sel b{background:var(--red)}.carta.mal{opacity:.55}.carta.mal b{background:var(--gry)}
+.carta:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.duo figure{margin:0}.duo figcaption{font-size:13px;color:var(--mu);margin-bottom:4px}
+.duo canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:8px;border:1px solid var(--ln)}
+.herr .tool.on{background:var(--red);color:#fff;border-color:var(--red)}
+.planta{display:block;width:min(300px,100%);margin:10px auto 0}
+.pos{cursor:pointer}.pos circle{fill:var(--pn2);stroke:var(--gry);stroke-width:2}.pos text{fill:#121418;font-weight:800;font-size:16px;pointer-events:none}
+.pos:hover circle,.pos:focus circle{stroke:var(--yel)}.pos:focus{outline:none}
+.pos.fP circle{fill:var(--yel);stroke:var(--yel)}.pos.fR circle{fill:#f3f1ec;stroke:#f3f1ec}.pos.fC circle{fill:#8fb4d6;stroke:#8fb4d6}
 .lay{position:relative;aspect-ratio:16/9;overflow:hidden}.lay canvas{position:absolute;inset:0;width:100%;height:100%}
 #cb{transform:scale(1.05)}#cn{mix-blend-mode:overlay;image-rendering:pixelated;opacity:0}
 .cell{width:100%;aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(16px,5vw,24px);border:2px solid var(--gry);border-radius:6px;text-transform:uppercase}
@@ -173,7 +188,7 @@ planos: [
  {id:'PIC',cat:'a',n:'Picado',niv:1,s:{cy:1,h:2.1,el:38,fov:40,az:.3},ex:'Cámara por encima mirando hacia abajo: empequeñece al personaje.'},
  {id:'CON',cat:'a',n:'Contrapicado',niv:1,s:{cy:1.35,h:2.3,el:-24,fov:50,az:.3},ex:'Cámara por debajo mirando hacia arriba: engrandece y da poder.'},
  {id:'CEN',cat:'a',n:'Cenital',niv:2,s:{cy:0,h:2.2,el:89.9,fov:40},ex:'Cámara perpendicular desde arriba: distancia y composición geométrica.'},
- {id:'NAD',cat:'a',n:'Nadir',niv:2,s:{pos:[.4,.05,.35],mira:[0,2.6,0],el:-90,fov:75},ex:'Cámara perpendicular desde abajo: extrañeza y dramatismo extremo.'},
+ {id:'NAD',cat:'a',n:'Nadir',niv:2,s:{pos:[.4,.05,.35],mira:[0,2.6,0],nadir:1,fov:75},ex:'Cámara perpendicular desde abajo: extrañeza y dramatismo extremo.'},
  {id:'HOL',cat:'a',n:'Plano holandés',niv:2,s:{cy:1.4,h:1.1,el:0,roll:22,az:.2},ex:'Cámara inclinada sobre su eje (dutch angle): tensión y desequilibrio.'}
 ],
 ISO:[100,200,400,800,1600,3200,6400,12800],
@@ -200,6 +215,7 @@ test: [
 ]
 };
 const NIV=['Meritorio','Ayudante','Jefe de equipo'];
+C.difs=()=>['gafas','corbata','reloj','taza','chaqueta','pelo','papelera','cartel'];
 
 // ====== UTILIDADES ======
 const $=s=>document.querySelector(s);
@@ -251,38 +267,80 @@ function init3D(){
   const farola=[];const metal=new T.MeshStandardMaterial({color:0x22262b,roughness:.4,metalness:.6});
   [[-3,-3],[3.6,-4]].forEach(([x,z])=>{const p=new T.Mesh(new T.CylinderGeometry(.05,.07,4,10),metal);p.position.set(x,2,z);p.castShadow=true;set.add(p);const bm=new T.MeshStandardMaterial({color:0xfff2d0,emissive:0xffc070,emissiveIntensity:0});const b=new T.Mesh(new T.SphereGeometry(.18,16,12),bm);b.position.set(x,4.05,z);set.add(b);const L=new T.PointLight(0xffb060,0,14,1.6);L.position.set(x,3.9,z);set.add(L);farola.push([bm,L])});
   const banco=new T.Group();const madera=new T.MeshStandardMaterial({color:0x6b4a30,roughness:.8});[[0,.45,0,1.6,.06,.45],[0,.75,-.2,1.6,.3,.05]].forEach(([x,y,z,w,h,d])=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),madera);b.position.set(x,y,z);banco.add(b)});[-.7,.7].forEach(x=>{const l=new T.Mesh(new T.BoxGeometry(.06,.45,.45),metal);l.position.set(x,.22,0);banco.add(l)});banco.traverse(o=>{o.castShadow=o.receiveShadow=true});banco.position.set(-2.4,0,-1.6);banco.rotation.y=.35;set.add(banco);
-  // personaje
-  const fig=new T.Group(),figM=[];sc.add(fig);
-  const M=(c,ro=.6,me=0)=>{const m=new T.MeshStandardMaterial({color:c,roughness:ro,metalness:me});figM.push(m);return m};
-  const piel=M(0xd59c7a,.55),chaq=M(0x2a3550,.75),cam2=M(0xf1ede4,.85),pant=M(0x3a3936,.85),zap=M(0x1b1511,.35),pelo=M(0x24170f,.9),bl=M(0xf4f1ea,.15),iris=M(0x4a6b4f,.25),pup=M(0x050505,.1),labio=M(0xa45a50,.6);
-  const cap=(ra,l)=>new T.CapsuleGeometry(ra,l,10,20),sph=(ra,a,b)=>new T.SphereGeometry(ra,40,28,0,P*2,0,a||P);
-  const add=(geo,mat,p,ro=[0,0,0],s=[1,1,1])=>{const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...ro);m.scale.set(...s);m.castShadow=m.receiveShadow=true;fig.add(m);return m};
-  for(const sx of [-1,1]){
-    add(cap(.048,.15),zap,[sx*.1,.05,.045],[P/2,0,0],[1,1,.8]);
-    add(cap(.056,.36),pant,[sx*.1,.3,0]);
-    add(cap(.076,.34),pant,[sx*.1,.72,0],[0,0,sx*.03]);
-    add(sph(.062),chaq,[sx*.18,1.43,0],[0,0,0],[1,.85,.9]);
-    add(cap(.048,.24),chaq,[sx*.225,1.25,0],[0,0,sx*.1]);
-    add(cap(.042,.22),chaq,[sx*.25,.97,.02],[-.08,0,sx*.04]);
-    add(sph(.043),piel,[sx*.255,.79,.03],[0,0,0],[.7,1.25,.95]);
-    add(sph(.021),piel,[sx*.093,1.665,-.005],[0,0,0],[.45,1,.8]);
-    add(sph(.0145),bl,[sx*.036,1.672,.08]);
-    add(sph(.0078),iris,[sx*.036,1.672,.0925]);
-    add(sph(.0042),pup,[sx*.036,1.672,.0985]);
-    add(new T.BoxGeometry(.034,.007,.012),pelo,[sx*.037,1.694,.09],[0,0,-sx*.12]);
+  // personajes
+  const figM=[];
+  const cap=(ra,l)=>new T.CapsuleGeometry(ra,l,10,20),sph=(ra,a)=>new T.SphereGeometry(ra,40,28,0,P*2,0,a||P);
+  function persona(c){
+    const g=new T.Group();
+    const M=(col,ro=.6,me=0)=>{const m=new T.MeshStandardMaterial({color:col,roughness:ro,metalness:me});figM.push(m);return m};
+    const piel=M(c.piel,.55),chaq=M(c.chaq,.75),cam2=M(0xf1ede4,.85),pant=M(c.pant,.85),zap=M(0x1b1511,.35),pelo=M(c.pelo,.9),bl=M(0xf4f1ea,.15),iris=M(c.ojos,.25),pup=M(0x050505,.1),labio=M(0xa45a50,.6);
+    const add=(geo,mat,p,ro=[0,0,0],s=[1,1,1])=>{const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...ro);m.scale.set(...s);m.castShadow=m.receiveShadow=true;g.add(m);return m};
+    for(const sx of [-1,1]){
+      add(cap(.048,.15),zap,[sx*.1,.05,.045],[P/2,0,0],[1,1,.8]);
+      add(cap(.056,.36),pant,[sx*.1,.3,0]);
+      add(cap(.076,.34),pant,[sx*.1,.72,0],[0,0,sx*.03]);
+      add(sph(.062),chaq,[sx*.18,1.43,0],[0,0,0],[1,.85,.9]);
+      add(cap(.048,.24),chaq,[sx*.225,1.25,0],[0,0,sx*.1]);
+      add(cap(.042,.22),chaq,[sx*.25,.97,.02],[-.08,0,sx*.04]);
+      add(sph(.043),piel,[sx*.255,.79,.03],[0,0,0],[.7,1.25,.95]);
+      add(sph(.021),piel,[sx*.093,1.665,-.005],[0,0,0],[.45,1,.8]);
+      add(sph(.0145),bl,[sx*.036,1.672,.08]);
+      add(sph(.0078),iris,[sx*.036,1.672,.0925]);
+      add(sph(.0042),pup,[sx*.036,1.672,.0985]);
+      add(new T.BoxGeometry(.034,.007,.012),pelo,[sx*.037,1.694,.09],[0,0,-sx*.12]);
+    }
+    add(cap(.12,.08),pant,[0,.93,0],[0,0,P/2],[1,1,.7]);
+    add(cap(.16,.36),chaq,[0,1.2,0],[0,0,0],[1.1,1,.62]);
+    add(new T.CylinderGeometry(.058,.07,.05,24),cam2,[0,1.505,.005]);
+    add(new T.CylinderGeometry(.045,.001,.16,3),cam2,[0,1.41,.088],[-.1,P/3,0],[1,1,.25]);
+    add(new T.CylinderGeometry(.048,.052,.1,20),piel,[0,1.535,0]);
+    add(sph(.1),piel,[0,1.66,0],[0,0,0],[.92,1.18,1]);
+    add(sph(.108,P/2),pelo,[0,1.672,-.01],[-.38,0,0],[.98,1.12,1.07]);
+    add(sph(.1),pelo,[0,1.64,-.035],[0,0,0],[.95,1.02,.88]);
+    add(sph(.017),piel,[0,1.645,.092],[.2,0,0],[.65,1.15,1]);
+    add(new T.BoxGeometry(.042,.007,.01),labio,[0,1.604,.0895]);
+    g.userData={chaq,pelo,M};sc.add(g);return g;
   }
-  add(cap(.12,.08),pant,[0,.93,0],[0,0,P/2],[1,1,.7]);
-  add(cap(.16,.36),chaq,[0,1.2,0],[0,0,0],[1.1,1,.62]);
-  add(new T.CylinderGeometry(.058,.07,.05,24),cam2,[0,1.505,.005]);
-  add(new T.CylinderGeometry(.045,.001,.16,3),cam2,[0,1.41,.088],[-.1,P/3,0],[1,1,.25]);
-  add(new T.CylinderGeometry(.048,.052,.1,20),piel,[0,1.535,0]);
-  add(sph(.1),piel,[0,1.66,0],[0,0,0],[.92,1.18,1]);
-  add(sph(.108,P/2),pelo,[0,1.672,-.01],[-.38,0,0],[.98,1.12,1.07]);
-  add(sph(.1),pelo,[0,1.64,-.035],[0,0,0],[.95,1.02,.88]);
-  add(sph(.017),piel,[0,1.645,.092],[.2,0,0],[.65,1.15,1]);
-  add(new T.BoxGeometry(.042,.007,.01),labio,[0,1.604,.0895]);
-  Object.assign(R3,{ok:true,T,r,sc,cam,hemi,sun,rim,fill,sky,skyG,set,fig,figM,ventanas,farola,ground});
+  const fig=persona({piel:0xd59c7a,chaq:0x2a3550,pant:0x3a3936,pelo:0x24170f,ojos:0x4a6b4f});
+  const figB=persona({piel:0xc08466,chaq:0x6b2230,pant:0x2c2c34,pelo:0x5a3a22,ojos:0x5a4030});figB.visible=false;
+  // objetos que cambian entre tomas (Caza el raccord)
+  const FM=fig.userData.M,mk=(geo,mat,p,ro=[0,0,0],par=fig)=>{const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...ro);m.castShadow=true;m.visible=false;par.add(m);return m};
+  const gaf=new T.Group();fig.add(gaf);gaf.visible=false;{const mm=FM(0x111111,.3);for(const sx of[-1,1]){const t=new T.Mesh(new T.TorusGeometry(.021,.0034,8,28),mm);t.position.set(sx*.036,1.672,.104);gaf.add(t)}const b=new T.Mesh(new T.CylinderGeometry(.003,.003,.03,6),mm);b.rotation.z=P/2;b.position.set(0,1.676,.107);gaf.add(b)}
+  const corb=mk(new T.BoxGeometry(.05,.26,.014),FM(0x9e1f1f,.5),[0,1.33,.1],[-.1,0,0]);
+  const reloj=mk(new T.CylinderGeometry(.047,.047,.03,20),FM(0xc9a227,.3,.8),[-.25,.865,.022]);
+  const taza=mk(new T.CylinderGeometry(.034,.03,.09,20),FM(0xf2f2f2,.3),[.27,.8,.075]);
+  const pap=mk(new T.CylinderGeometry(.2,.18,.7,20),new T.MeshStandardMaterial({color:0x3d5a48,roughness:.6}),[-.95,.35,-1.6],[0,0,0],set);
+  const cartel=new T.Group();set.add(cartel);cartel.visible=false;cartel.position.set(1.15,0,-2.3);{const cm=new T.MeshStandardMaterial({color:0xf2b705,roughness:.6});const pa=new T.Mesh(new T.BoxGeometry(.8,1,.05),cm);pa.position.y=1.5;pa.castShadow=true;cartel.add(pa);const po=new T.Mesh(new T.CylinderGeometry(.03,.03,1,8),metal);po.position.y=.5;cartel.add(po)}
+  const col=(m,a,b)=>on=>m.color.setHex(on?b:a);
+  const DIFS=[
+    {id:'gafas',n:'Gafas',set:on=>gaf.visible=on,pt:[0,1.672,.1],r:60},
+    {id:'corbata',n:'Corbata',set:on=>corb.visible=on,pt:[0,1.33,.1],r:60},
+    {id:'reloj',n:'Reloj',set:on=>reloj.visible=on,pt:[-.25,.865,.03],r:55},
+    {id:'taza',n:'Taza en la mano',set:on=>taza.visible=on,pt:[.27,.8,.07],r:60},
+    {id:'chaqueta',n:'Color de la chaqueta',set:col(fig.userData.chaq,0x2a3550,0x4b5a2a),pt:[0,1.15,.1],r:110},
+    {id:'pelo',n:'Color del pelo',set:col(fig.userData.pelo,0x24170f,0x9a9a96),pt:[0,1.74,0],r:60},
+    {id:'papelera',n:'Papelera del fondo',set:on=>pap.visible=on,pt:[-.95,.4,-1.6],r:80},
+    {id:'cartel',n:'Cartel del fondo',set:on=>cartel.visible=on,pt:[1.15,1.5,-2.3],r:90}
+  ];
+  // estudio para el esquema de luz
+  const est=new T.Group();est.visible=false;sc.add(est);
+  {const fm=new T.MeshStandardMaterial({color:0x48484c,roughness:.9});const f=new T.Mesh(new T.PlaneGeometry(14,14),fm);f.rotation.x=-P/2;f.receiveShadow=true;est.add(f);
+   const ci=new T.Mesh(new T.CylinderGeometry(4.5,4.5,6,48,1,true,P*.5,P),new T.MeshStandardMaterial({color:0x3a3b40,roughness:.95,side:T.BackSide}));ci.position.set(0,3,.5);ci.receiveShadow=true;est.add(ci)}
+  const focos={};[['P',0xfff3e2],['R',0xfff3e2],['C',0xe8f0ff]].forEach(([k,c])=>{const s=new T.SpotLight(c,0,0,.55,.6,1);s.castShadow=true;s.shadow.mapSize.set(1024,1024);s.shadow.bias=-.0006;s.target.position.set(0,1.45,0);sc.add(s);sc.add(s.target);focos[k]=s});
+  Object.assign(R3,{ok:true,T,r,sc,cam,hemi,sun,rim,fill,sky,skyG,set,fig,figB,figM,ventanas,farola,ground,DIFS,est,focos});
   look('dia');return true;
+}
+// prepara el plató según el juego: props (raccord), dialogo (dos personajes), luz (estudio)
+function prep(o){
+  const R=R3,P=Math.PI,pr=o.props||{};
+  R.DIFS.forEach(d=>d.set(!!pr[d.id]));
+  if(o.dialogo){R.fig.position.set(-.45,0,0);R.fig.rotation.y=P/2;R.figB.visible=true;R.figB.position.set(.45,0,0);R.figB.rotation.y=-P/2}
+  else{R.fig.position.set(0,0,0);R.fig.rotation.y=0;R.figB.visible=false}
+  const L=o.luz;R.est.visible=!!L;R.set.visible=!L;R.sky.visible=!L;
+  Object.values(R.focos).forEach(f=>{f.intensity=0;f.castShadow=false});
+  if(L){R.hemi.intensity=.14;R.sun.intensity=0;R.rim.intensity=0;R.fill.intensity=0;R.sc.fog=null;R.sc.background=new R.T.Color(0x16171a);R.r.toneMappingExposure=1;
+    const I={P:3.2,R:1,C:7};for(const k in L){if(L[k]==null)continue;const a=L[k]*P/4,f=R.focos[k];const d=k==='C'?1.7:2.3;f.position.set(Math.sin(a)*d,k==='C'?2.5:2.2,Math.cos(a)*d);f.intensity=I[k];f.castShadow=true}}
+  else R.sc.background=null;
 }
 const LOOKS={
   dia:{cie:[0x4f86c6,0xe4ecf0],hemi:.75,sun:[0xfff1dc,2.4,[6,10,7]],rim:.9,exp:.85,win:0,lamp:0,fog:0xdfe8ee},
@@ -304,15 +362,15 @@ function toma3d(o){
   const d=o.d||(o.h/2)/Math.tan(fov*P/360),e=o.el*P/180;
   const tz=o.tz||0;R.cam.position.set(Math.sin(o.az||0)*Math.cos(e)*d,o.cy+Math.sin(e)*d,tz+Math.cos(o.az||0)*Math.cos(e)*d);
   R.cam.up.set(0,1,0);if(Math.abs(o.el)>85)R.cam.up.set(0,0,-1);
-  if(o.pos){R.cam.position.set(...o.pos);R.cam.up.set(0,0,-1);R.cam.lookAt(...o.mira)}else R.cam.lookAt(0,o.cy,tz);if(o.roll)R.cam.rotateZ(o.roll*P/180);
+  if(o.pos){R.cam.position.set(...o.pos);R.cam.up.set(0,o.nadir?0:1,o.nadir?-1:0);R.cam.lookAt(...o.mira)}else R.cam.lookAt(0,o.cy,tz);if(o.roll)R.cam.rotateZ(o.roll*P/180);
 }
 function pinta3d(cv,o,lk){
-  if(!init3D())return false;look(lk||'dia');toma3d(o);R3.r.render(R3.sc,R3.cam);
+  if(!init3D())return false;look(lk||'dia');prep(o);toma3d(o);R3.r.render(R3.sc,R3.cam);
   const x=cv.getContext('2d');x.drawImage(R3.r.domElement,0,0,cv.width,cv.height);return true;
 }
 // dos capas para el triángulo de exposición: fondo (sin personaje, pero con su sombra) y personaje sobre transparente
 function capas3d(o,lk){
-  if(!init3D())return null;const R=R3;look(lk);toma3d(o);
+  if(!init3D())return null;const R=R3;look(lk);prep(o);toma3d(o);
   const copia=()=>{const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(R.r.domElement,0,0);return c};
   R.figM.forEach(m=>{m.colorWrite=false;m.depthWrite=false});R.r.render(R.sc,R.cam);const bg=copia();
   R.figM.forEach(m=>{m.colorWrite=true;m.depthWrite=true});R.set.visible=false;R.sky.visible=false;R.r.setClearColor(0,0);R.r.render(R.sc,R.cam);const fg=copia();
@@ -325,21 +383,28 @@ let icoPurl='';
 const icoP=()=>{if(!icoPurl&&init3D()){const c=document.createElement('canvas');c.width=384;c.height=216;pinta3d(c,{cy:1.25,h:3,el:6,az:.5},'atardecer');icoPurl=c.toDataURL('image/jpeg',.85)}return icoPurl?`<img src="${icoPurl}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px">`:icoE};
 const icoE=`<svg viewBox="0 0 96 72"><circle cx="48" cy="36" r="26" fill="#3a3f48"/>${[0,60,120,180,240,300].map(a=>`<path d="M48 36 L48 12 A24 24 0 0 1 68.8 24Z" fill="#f3f1ec" opacity=".85" transform="rotate(${a} 48 36)" stroke="#121418" stroke-width="2"/>`).join('')}<circle cx="48" cy="36" r="8" fill="#0b0c0f"/></svg>`;
 
+const icoR=`<svg viewBox="0 0 96 72"><rect x="8" y="14" width="36" height="44" rx="3" fill="#3a3f48"/><rect x="52" y="14" width="36" height="44" rx="3" fill="#3a3f48"/><circle cx="26" cy="30" r="7" fill="#f3f1ec"/><rect x="18" y="38" width="16" height="16" rx="3" fill="#2a3550"/><circle cx="70" cy="30" r="7" fill="#f3f1ec"/><rect x="62" y="38" width="16" height="16" rx="3" fill="#4b5a2a"/><circle cx="70" cy="46" r="12" fill="none" stroke="#e5322d" stroke-width="3"/></svg>`;
+const icoS=`<svg viewBox="0 0 96 72"><rect x="4" y="18" width="88" height="36" rx="3" fill="#3a3f48"/>${[0,1,2,3].map(i=>`<rect x="${9+i*21}" y="24" width="17" height="24" rx="2" fill="${['#8fb4d6','#c9b79a','#d59c7a','#f3f1ec'][i]}"/><text x="${17.5+i*21}" y="41" font-size="11" font-weight="800" text-anchor="middle" fill="#121418">${i+1}</text>`).join('')}</svg>`;
+const icoL=`<svg viewBox="0 0 96 72"><circle cx="48" cy="40" r="10" fill="#d59c7a"/><path d="M14 14 L34 30" stroke="#f2b705" stroke-width="3"/><rect x="6" y="6" width="16" height="12" rx="2" fill="#f2b705"/><path d="M82 14 L62 30" stroke="#a3a8b3" stroke-width="3"/><rect x="74" y="6" width="16" height="12" rx="2" fill="#a3a8b3"/><rect x="40" y="58" width="16" height="10" rx="2" fill="#e5322d"/></svg>`;
 function menu(){
   location.hash='';
   if(!st.nivel)return test();
   const hecho=st.diario[fecha()+'_'+st.nivel];
   app.innerHTML=`${enIG?`<div class="aviso">Estás jugando dentro de Instagram. Para guardar tu racha, abre el menú ⋯ y elige “Abrir en el navegador”; después añade el juego a la pantalla de inicio.</div>`:''}
-  <h2>¿Toma buena o repetimos?</h2><p class="mu">Tres pruebas del curso de cámara, realización y montaje. Nivel: <b>${NIV[st.nivel-1]}</b>.</p>
+  <h2>¿Toma buena o repetimos?</h2><p class="mu">Seis pruebas del curso de cámara, realización y montaje. Nivel: <b>${NIV[st.nivel-1]}</b>.</p>
   <button class="card" data-go="toma">${icoT}<div><h3>Toma del día</h3><p>Adivina la palabra técnica en 6 intentos. Es la misma para todo tu nivel.</p><span class="st">${hecho?(hecho.gano?'Hecha hoy ✓':'Hoy no salió'):'Pendiente hoy'}</span></div></button>
   <button class="card" data-go="plano">${icoP()}<div><h3>¿Qué plano es?</h3><p>8 fotogramas en 3D: escala de plano y angulación (picado, cenital, nadir, holandés…).</p></div></button>
   <button class="card" data-go="exposicion">${icoE}<div><h3>Triángulo de exposición</h3><p>Ajusta ISO, diafragma y velocidad para clavar la toma.</p></div></button>
+  <button class="card" data-go="raccord">${icoR}<div><h3>Caza el raccord</h3><p>Dos tomas seguidas: encuentra los errores de continuidad.</p></div></button>
+  <button class="card" data-go="secuencia">${icoS}<div><h3>Monta la secuencia</h3><p>Ordena los planos como lo haría un montador${st.nivel===3?', sin saltarte el eje':''}.</p></div></button>
+  <button class="card" data-go="luz">${icoL}<div><h3>Esquema de luz</h3><p>Coloca principal, relleno y contra para copiar la referencia.</p></div></button>
   <div class="res"><h3>Tu ficha</h3>${Object.keys(st.puntos).length?Object.entries(st.puntos).map(([m,n])=>`<div class="bar"><span>${esc(m)}</span><b>${n} pts</b></div>`).join(''):'<p class="mu sm">Aún no tienes puntos. Empieza por la Toma del día.</p>'}
   <div class="row"><button class="btn sec" id="cambiar">Cambiar de nivel</button></div></div>`;
   app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
   $('#cambiar').onclick=()=>test(true);
 }
-function ir(v){location.hash=v;({toma:()=>toma(false),plano,exposicion})[v]()}
+const JUEGOS=['toma','plano','exposicion','raccord','secuencia','luz'];
+function ir(v){location.hash=v;({toma:()=>toma(false),plano,exposicion,raccord,secuencia,luz})[v]()}
 
 // ====== TEST DE COLOCACIÓN ======
 function test(cambio){
@@ -420,6 +485,126 @@ function plano(){
   const final=()=>{app.innerHTML=`<h2>${ok>=7?'Ojo de director':ok>=5?'Buen ojo':'Hay que repasar planos y ángulos'}</h2><div class="res"><h3>${ok}/8 planos</h3><p class="mu">Nivel ${NIV[st.nivel-1]}.</p>
     <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
     $('#comp').onclick=()=>compartir({juego:'¿Qué plano es?',big:ok+'/8',texto:`He reconocido ${ok}/8 planos y ángulos en ${CONFIG.nombre}. ¿Cuántos sacas tú?`});$('#otra').onclick=plano;$('#volver').onclick=menu};
+  pinta();
+}
+
+// ====== CAZA EL RACCORD ======
+function raccord(){
+  const n=[3,4,5][st.nivel-1],R=3;let ronda=0,hall=0,total=0;
+  const pinta=()=>{
+    if(ronda===R)return final();
+    const ids=C.difs(),cambia=shuf(ids).slice(0,n),base={};ids.forEach(id=>base[id]=Math.random()<.4);
+    const otro=Object.assign({},base);cambia.forEach(id=>otro[id]=!otro[id]);
+    const lk=['dia','nublado','atardecer'][rnd(3)],az=(Math.random()-.5)*.5,sA={cy:1.17,h:1.42,el:0,az,props:base},sB=Object.assign({},sA,{props:otro},st.nivel===3?{az:az+.12,h:1.36}:{});
+    app.innerHTML=`<h2>Caza el raccord</h2><div class="bar"><span>Pareja ${ronda+1} de ${R}</span><span>Encontrados <b id="enc">0</b>/${n}</span></div>
+    <p class="mu sm">Son dos tomas seguidas del mismo plano. Toca en la segunda los ${n} errores de continuidad.</p>
+    <div class="mon"><span class="rec">Toma 1</span><canvas id="ca" width="1280" height="720" style="display:block;width:100%;aspect-ratio:16/9"></canvas></div>
+    <div class="mon" style="margin-top:8px"><span class="rec"><span class="tally"></span>Toma 2</span><div class="lay" id="lb"><canvas id="cbb" width="1280" height="720"></canvas></div></div>
+    <p class="fb" id="fb"></p><div class="row" id="acc"><button class="btn sec" id="rindo">Me rindo</button></div>`;
+    if(!pinta3d($('#ca'),sA,lk)){$('#fb').textContent='Tu navegador no puede mostrar la escena 3D.';return}
+    pinta3d($('#cbb'),sB,lk);
+    const pts=cambia.map(id=>{const d=R3.DIFS.find(x=>x.id===id),v=new R3.T.Vector3(...d.pt).project(R3.cam);return {d,x:(v.x+1)/2*1280,y:(1-v.y)/2*720,ok:false}});
+    let fallos=0,hecho=false;
+    const marca=(p,cls)=>{const m=document.createElement('i');m.className='aro '+cls;m.style.left=p.x/12.8+'%';m.style.top=p.y/7.2+'%';m.style.width=m.style.height=Math.max(8,p.d.r/12.8*2)+'%';$('#lb').appendChild(m)};
+    const fin=t=>{hecho=true;pts.filter(p=>!p.ok).forEach(p=>marca(p,'falta'));const ok=pts.filter(p=>p.ok).length;hall+=ok;total+=n;if(ok)suma('Montaje',ok);
+      $('#fb').innerHTML=`${t} <span class="mu">Cambiaba: ${pts.map(p=>esc(p.d.n.toLowerCase())).join(', ')}.</span>`;
+      $('#acc').innerHTML=`<button class="btn" id="sig">${ronda<R-1?'Siguiente pareja':'Ver resultado'}</button>`;$('#sig').onclick=()=>{ronda++;pinta()};$('#sig').focus()};
+    $('#cbb').onclick=ev=>{if(hecho)return;const b=ev.target.getBoundingClientRect(),x=(ev.clientX-b.left)/b.width*1280,y=(ev.clientY-b.top)/b.height*720;
+      const p=pts.find(p=>!p.ok&&Math.hypot(p.x-x,p.y-y)<Math.max(p.d.r,70));
+      if(p){p.ok=true;marca(p,'bien');$('#enc').textContent=pts.filter(q=>q.ok).length;$('#fb').textContent='¡Bien visto! '+p.d.n+'.';if(pts.every(q=>q.ok))fin('¡Raccord perfecto!')}
+      else{fallos++;$('#fb').textContent=fallos>=4?'':'Ahí no hay error ('+fallos+' de 4 fallos).';if(fallos>=4)fin('Demasiados fallos.')}};
+    $('#rindo').onclick=()=>fin('Te faltaron algunos.');
+  };
+  const final=()=>{app.innerHTML=`<h2>${hall===total?'Script de primera':hall>=total*.6?'Buen ojo para el raccord':'Al script se le escapan cosas'}</h2><div class="res"><h3>${hall}/${total} errores</h3><p class="mu">El raccord es la continuidad entre planos: vestuario, atrezo, posición y luz deben coincidir.</p>
+    <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
+    $('#comp').onclick=()=>compartir({juego:'Caza el raccord',big:hall+'/'+total,texto:''});$('#otra').onclick=raccord;$('#volver').onclick=menu};
+  pinta();
+}
+
+// ====== MONTA LA SECUENCIA ======
+const SEQ={
+  presentacion:{t:'Presenta al personaje',d:'Ordena los planos para presentar al personaje: primero el lugar y al final su rostro.',lk:'atardecer',
+    p:[{n:'Gran plano general',s:{cy:4,h:26,el:4,fov:40}},{n:'Plano general',s:{cy:1.2,h:4.6,el:2,az:.3}},{n:'Plano medio',s:{cy:1.4,h:.94,el:0,az:.2}},{n:'Primer plano',s:{cy:1.6,h:.44,el:0,az:.1}}],
+    ex:'De lo general a lo particular: el espectador entiende dónde está antes de acercarse.'},
+  revelacion:{t:'Revela el lugar',d:'Empieza por un detalle y abre poco a poco hasta descubrir dónde está.',lk:'dia',
+    p:[{n:'Plano detalle',s:{cy:1.672,h:.075,el:0,tz:.095}},{n:'Primer plano',s:{cy:1.6,h:.44,el:0,az:-.2}},{n:'Plano entero',s:{cy:.92,h:2.05,el:0,az:-.3}},{n:'Gran plano general',s:{cy:4,h:26,el:4,fov:40,az:-.2}}],
+    ex:'Del detalle a lo general: crea intriga y deja el lugar como sorpresa final.'},
+  dialogo:{t:'Monta el diálogo',d:'Sitúa primero a los dos. Habla primero la persona de chaqueta granate: alterna los contraplanos y termina en primeros planos.',lk:'nublado',
+    p:[{n:'Plano de situación',s:{pos:[0,1.5,4.6],mira:[0,1.15,0],fov:32}},{n:'Contraplano sobre el hombro: habla granate',s:{pos:[-1.35,1.62,.75],mira:[.45,1.55,0],fov:30}},{n:'Contraplano sobre el hombro: responde azul',s:{pos:[1.35,1.62,.75],mira:[-.45,1.55,0],fov:30}},{n:'Primer plano de granate',s:{pos:[-.25,1.64,.85],mira:[.45,1.62,0],fov:28}},{n:'Primer plano de azul',s:{pos:[.25,1.64,.85],mira:[-.45,1.62,0],fov:28}}],
+    eje:{n:'Plano medio desde el otro lado',s:{pos:[.6,1.55,-1.7],mira:[-.45,1.4,0],fov:30}},
+    ex:'Plano de situación, contraplanos alternos y escala cada vez más cerrada. La cámara se queda siempre del mismo lado del eje.'}
+};
+function secuencia(){
+  const lista=st.nivel===1?['presentacion','revelacion']:st.nivel===2?['presentacion','dialogo']:['revelacion','dialogo'];let k=0,ok=0;
+  const pinta=()=>{
+    if(k===lista.length)return final();
+    const S=SEQ[lista[k]],conEje=st.nivel===3&&S.eje,tomas=S.p.map((p,i)=>({p,i})).concat(conEje?[{p:S.eje,i:-1}]:[]),cartas=shuf(tomas),orden=[];
+    app.innerHTML=`<h2>${esc(S.t)}</h2><div class="bar"><span>Secuencia ${k+1} de ${lista.length}</span><span>${S.p.length} planos</span></div>
+    <p class="mu sm">${esc(S.d)}${conEje?' Ojo: una de las tomas rompe el eje de 180°. Déjala fuera.':''} Toca los planos en orden; tócalo otra vez para quitarlo.</p>
+    <div class="cartas">${cartas.map((c,j)=>`<button class="carta" data-j="${j}"><img alt="${esc(c.p.n)}"><b></b></button>`).join('')}</div>
+    <p class="fb" id="fb"></p><div class="row" id="acc"><button class="btn" id="comprobar" disabled>Comprobar</button></div>`;
+    const cv=document.createElement('canvas');cv.width=640;cv.height=360;
+    cartas.forEach((c,j)=>{if(pinta3d(cv,Object.assign({dialogo:lista[k]==='dialogo'},c.p.s),S.lk))app.querySelectorAll('.carta img')[j].src=cv.toDataURL('image/jpeg',.82)});
+    const upd=()=>{app.querySelectorAll('.carta').forEach(b=>{const n=orden.indexOf(+b.dataset.j);b.querySelector('b').textContent=n<0?'':n+1;b.classList.toggle('sel',n>=0)});$('#comprobar').disabled=orden.length!==S.p.length};
+    app.querySelectorAll('.carta').forEach(b=>b.onclick=()=>{if(b.disabled)return;const j=+b.dataset.j,n=orden.indexOf(j);if(n>=0)orden.splice(n,1);else if(orden.length<S.p.length)orden.push(j);upd()});
+    $('#comprobar').onclick=()=>{
+      const bien=orden.every((j,n)=>cartas[j].i===n);if(bien){ok++;suma('Montaje',S.p.length)}
+      app.querySelectorAll('.carta').forEach(b=>{b.disabled=true;const c=cartas[+b.dataset.j];b.querySelector('b').textContent=c.i<0?'✕':c.i+1;b.classList.toggle('mal',c.i<0)});
+      $('#fb').innerHTML=`${bien?'¡Montaje correcto!':'No es ese orden. Ahí tienes el bueno.'} <span class="mu">${esc(S.ex)}${conEje?' La toma marcada con ✕ está rodada desde el otro lado del eje: el personaje cambiaría de lado en pantalla.':''}</span>`;
+      $('#acc').innerHTML=`<button class="btn" id="sig">${k<lista.length-1?'Siguiente secuencia':'Ver resultado'}</button>`;$('#sig').onclick=()=>{k++;pinta()};$('#sig').focus()};
+  };
+  const final=()=>{app.innerHTML=`<h2>${ok===lista.length?'Montador de primera':'Revisa el orden de los planos'}</h2><div class="res"><h3>${ok}/${lista.length} secuencias</h3><p class="mu">El orden de los planos cambia lo que entiende el espectador.</p>
+    <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
+    $('#comp').onclick=()=>compartir({juego:'Monta la secuencia',big:ok+'/'+lista.length,texto:''});$('#otra').onclick=secuencia;$('#volver').onclick=menu};
+  pinta();
+}
+
+// ====== ESQUEMA DE LUZ ======
+const ESQ=[
+  {t:'Luz frontal (mariposa)',niv:1,p:{P:0},ex:'Principal delante de la cara: sombras pequeñas bajo la nariz y rostro plano y favorecedor.'},
+  {t:'Luz lateral (split)',niv:1,p:{P:2},ex:'Principal a 90°: media cara iluminada y media en sombra. Da dramatismo.'},
+  {t:'Tres cuartos',niv:1,p:{P:7},ex:'Principal a unos 45°: modela el volumen del rostro. Es el esquema más usado.'},
+  {t:'Contraluz',niv:1,p:{P:4},ex:'La luz llega desde detrás: silueta y un borde brillante alrededor.'},
+  {t:'Tres cuartos con relleno',niv:2,p:{P:1,R:7},ex:'La principal modela y el relleno, más débil y del otro lado, suaviza las sombras.'},
+  {t:'Lateral suavizado',niv:2,p:{P:6,R:1},ex:'Principal lateral para el carácter; un relleno frontal evita que la sombra se coma la cara.'},
+  {t:'Frontal con relleno lateral',niv:2,p:{P:0,R:2},ex:'Principal frontal y relleno a un lado para dar algo de volumen.'},
+  {t:'Tres puntos clásico',niv:3,p:{P:7,R:1,C:4},ex:'Principal a 45°, relleno al otro lado y contra detrás para separar del fondo.'},
+  {t:'Clave baja con recorte',niv:3,p:{P:2,C:5},ex:'Sin relleno: mucho contraste. El contra perfila la silueta en el lado en sombra.'},
+  {t:'Entrevista en tres puntos',niv:3,p:{P:1,R:7,C:3},ex:'El esquema de entrevista: principal del lado al que mira el entrevistado, relleno suave y contra.'}
+];
+const NOMF={P:'Principal',R:'Relleno',C:'Contra'};
+function luz(){
+  const pool=shuf(ESQ.filter(e=>e.niv===st.nivel)).slice(0,3),tipos=['P','R','C'].slice(0,st.nivel);let k=0,ok=0;
+  const S={cy:1.45,h:1.05,el:0};
+  const pinta=()=>{
+    if(k===pool.length)return final();
+    const E=pool[k],mio={};let tool='P',hecho=false;
+    app.innerHTML=`<h2>Esquema de luz</h2><div class="bar"><span>Esquema ${k+1} de ${pool.length}</span><span>Aciertos <b>${ok}</b></span></div>
+    <p class="mu sm">Coloca ${tipos.length>1?'los focos':'el foco'} para que tu toma se parezca a la referencia. La cámara está abajo, en el plano de planta.</p>
+    <div class="duo"><figure><figcaption>Referencia</figcaption><canvas id="ref" width="640" height="360"></canvas></figure><figure><figcaption>Tu toma</figcaption><canvas id="tu" width="640" height="360"></canvas></figure></div>
+    ${tipos.length>1?`<div class="row herr">${tipos.map(t=>`<button class="btn sec tool" data-t="${t}">${NOMF[t]}</button>`).join('')}</div>`:''}
+    <svg class="planta" viewBox="0 0 280 296" role="group" aria-label="Plano de planta"><circle cx="140" cy="130" r="100" fill="none" stroke="#3a3f48" stroke-dasharray="4 6"/>
+    <circle cx="140" cy="130" r="22" fill="#2a3550"/><path d="M131 148 L140 160 L149 148Z" fill="#d59c7a"/><circle cx="140" cy="130" r="14" fill="#d59c7a"/>
+    <g transform="translate(140 278)"><rect x="-22" y="-12" width="44" height="24" rx="4" fill="#a3a8b3"/><path d="M-8 -12 L-14 -24 L14 -24 L8 -12Z" fill="#a3a8b3"/><text y="5" text-anchor="middle" font-size="11" font-weight="700" fill="#121418">CÁM</text></g>
+    ${[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return `<g class="pos" data-i="${i}" tabindex="0" role="button" aria-label="Posición ${i}"><circle cx="${140+100*Math.sin(a)}" cy="${130+100*Math.cos(a)}" r="20"/><text x="${140+100*Math.sin(a)}" y="${135+100*Math.cos(a)}" text-anchor="middle"></text></g>`}).join('')}</svg>
+    <p class="fb" id="fb"></p><div class="row" id="acc"><button class="btn" id="comprobar">Comprobar</button><button class="btn sec" id="saltar">Ver solución</button></div>`;
+    if(!pinta3d($('#ref'),Object.assign({luz:E.p},S),'dia')){$('#fb').textContent='Tu navegador no puede mostrar la escena 3D.';return}
+    const upd=()=>{pinta3d($('#tu'),Object.assign({luz:mio},S),'dia');
+      app.querySelectorAll('.pos').forEach(g=>{const i=+g.dataset.i,t=Object.keys(mio).find(x=>mio[x]===i);g.setAttribute('class','pos'+(t?' f'+t:''));g.querySelector('text').textContent=t||''});
+      app.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===tool))};
+    app.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{tool=b.dataset.t;upd()});
+    const pon=i=>{if(hecho)return;const t=Object.keys(mio).find(x=>mio[x]===i);if(t===tool)delete mio[tool];else{if(t)delete mio[t];mio[tool]=i}upd()};
+    app.querySelectorAll('.pos').forEach(g=>{g.onclick=()=>pon(+g.dataset.i);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pon(+g.dataset.i)}}});
+    const fin=(t)=>{hecho=true;$('#fb').innerHTML=`${t} <span class="mu">${esc(E.t)}: ${esc(E.ex)}</span>`;$('#acc').innerHTML=`<button class="btn" id="sig">${k<pool.length-1?'Siguiente esquema':'Ver resultado'}</button>`;$('#sig').onclick=()=>{k++;pinta()};$('#sig').focus()};
+    $('#comprobar').onclick=()=>{if(hecho)return;const bien=tipos.every(t=>(mio[t]??-1)===(E.p[t]??-1));
+      if(bien){ok++;suma('Iluminación',tipos.length);fin('¡Clavado!')}
+      else{const m=tipos.filter(t=>(mio[t]??-1)!==(E.p[t]??-1)).map(t=>E.p[t]==null?`sobra el ${NOMF[t].toLowerCase()}`:`revisa el ${NOMF[t].toLowerCase()}`);$('#fb').textContent='Casi: '+m.join(', ')+'.'}};
+    $('#saltar').onclick=()=>{Object.keys(mio).forEach(x=>delete mio[x]);Object.assign(mio,E.p);upd();fin('Así era.')};
+    upd();
+  };
+  const final=()=>{app.innerHTML=`<h2>${ok===pool.length?'Gaffer de primera':'Sigue practicando con la luz'}</h2><div class="res"><h3>${ok}/${pool.length} esquemas</h3><p class="mu">Principal, relleno y contra: con tres focos se construye casi cualquier esquema.</p>
+    <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
+    $('#comp').onclick=()=>compartir({juego:'Esquema de luz',big:ok+'/'+pool.length,texto:''});$('#otra').onclick=luz;$('#volver').onclick=menu};
   pinta();
 }
 
@@ -514,7 +699,7 @@ async function cargaHoja(){
 
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 $('#home').onclick=menu;
-cargaHoja().finally(()=>{chips();const h=location.hash.slice(1);if(st.nivel&&['toma','plano','exposicion'].includes(h))ir(h);else menu()});
+cargaHoja().finally(()=>{chips();const h=location.hash.slice(1);if(st.nivel&&JUEGOS.includes(h))ir(h);else menu()});
 }
 </script>
 </body>

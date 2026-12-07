@@ -1,5 +1,5 @@
 // Reto Deusto: funciona sin conexión. Sube VERSION al publicar cambios de código.
-const VERSION = 'reto-v3';
+const VERSION = 'reto-v4';
 const SHELL = ['./', 'index.html', 'three.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION).map(n => caches.delete(n))))); self.clients.claim(); });
