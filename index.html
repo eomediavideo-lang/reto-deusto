@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reto Deusto">
+<title>Reto Deusto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rodaje, directo y con oficio; partidas cortas en el móvil
+   IDEA: un monitor de cámara en set (marco oscuro, guías, piloto rojo de grabación, claqueta)
+   PICTURE: cada minijuego es la imagen: rejilla de letras, fotograma encuadrado, escena expuesta en vivo
+   COLOUR and TYPE: carbón de monitor, blanco papel, rojo tally de acento, amarillo de aviso; Archivo 800/600/400
+   LAYOUT: una columna de 560px, cabecera con franja de claqueta, menú de tres tarjetas grandes */
+:root{color-scheme:dark;--bg:#121418;--pn:#1c1f25;--pn2:#252931;--ink:#f3f1ec;--mu:#a3a8b3;--red:#e5322d;--yel:#f2b705;--gry:#3a3f48;--ln:#2e323a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.clap{height:12px;background:repeating-linear-gradient(-45deg,#f3f1ec 0 14px,#121418 14px 28px)}
+header{max-width:560px;margin:auto;padding:14px 16px 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:24px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;cursor:pointer}
+.tally{width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
+.chips{margin-left:auto;display:flex;gap:6px}
+.chip{background:var(--pn2);border:1px solid var(--ln);border-radius:99px;padding:4px 10px;font-size:13px;color:var(--mu);white-space:nowrap}
+.chip b{color:var(--ink)}
+main{max-width:560px;margin:auto;padding:8px 16px 40px}
+h2{font-size:32px;line-height:1.05;margin:8px 0 6px;font-weight:800;text-wrap:balance}
+p{margin:6px 0}.mu{color:var(--mu)}.sm{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:600}
+.btn.sec{background:var(--pn2);color:var(--ink);border:1px solid var(--ln)}
+.btn:focus-visible,.key:focus-visible,.card:focus-visible,.opt:focus-visible,.step:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:12px;margin:10px 0}
+.card:hover{border-color:var(--gry)}
+.card svg{width:96px;height:72px;border-radius:8px;background:#0b0c0f}
+.card h3{margin:0;font-size:20px;line-height:1.1}.card p{margin:4px 0 0;font-size:14px;color:var(--mu)}
+.card .st{font-size:13px;color:var(--yel)}
+.aviso{background:#2a2208;border:1px solid #5a4710;color:#f7dc8a;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.mon{position:relative;background:#0b0c0f;border:2px solid var(--gry);border-radius:12px;overflow:hidden}
+.mon::after{content:"";position:absolute;inset:8%;border:1px dashed rgba(255,255,255,.25);pointer-events:none}
+.mon .rec{position:absolute;top:8px;left:10px;font-size:12px;font-weight:800;display:flex;gap:6px;align-items:center;z-index:2}
+.grid{display:grid;gap:5px;margin:14px auto;justify-content:center}
+.clue{background:var(--pn);border:1px solid var(--ln);border-left:4px solid var(--red);border-radius:10px;padding:12px 14px;margin-top:6px}
+.clue small{display:block;color:var(--mu);font-size:13px}.clue b{display:block;font-size:19px;line-height:1.3;margin-top:2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mu)}
+.leg span{display:flex;align-items:center;gap:6px}.leg i{width:16px;height:16px;border-radius:4px;display:inline-block}
+.leg i.ok{background:var(--red)}.leg i.casi{background:var(--yel)}.leg i.no{background:#2a2d33;border:1px solid var(--gry)}
+.enviar{display:block;width:100%;margin-top:10px}
+.lay{position:relative;aspect-ratio:16/9;overflow:hidden}.lay canvas{position:absolute;inset:0;width:100%;height:100%}
+#cb{transform:scale(1.05)}#cn{mix-blend-mode:overlay;image-rendering:pixelated;opacity:0}
+.cell{width:100%;aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:clamp(16px,5vw,24px);border:2px solid var(--gry);border-radius:6px;text-transform:uppercase}
+.cell.ok,.key.ok{background:var(--red);border-color:var(--red);color:#fff}
+.cell.casi,.key.casi{background:var(--yel);border-color:var(--yel);color:#121418}
+.cell.no,.key.no{background:#2a2d33;border-color:#2a2d33;color:#7d828c}
+.kb{display:grid;gap:6px;margin-top:10px}
+.kr{display:flex;gap:4px;justify-content:center}
+.key{flex:1 1 0;max-width:42px;min-height:50px;border-radius:6px;border:0;background:var(--gry);font-weight:600;font-size:15px;padding:0}
+.key.w{max-width:64px;flex:1.5 1 0;font-size:18px}
+.res{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-top:12px}
+.res h3{margin:0 0 4px;font-size:22px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.opt{min-height:48px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);font-weight:600;padding:8px}
+.opt.bien{background:var(--red);border-color:var(--red);color:#fff}.opt.mal{opacity:.45;text-decoration:line-through}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mu);margin-top:6px}
+.ctr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:30px}
+.dial{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:8px;text-align:center}
+.dial small{display:block;color:var(--mu);font-size:13px}
+.dial b{display:block;font-size:22px;white-space:nowrap;margin:2px 0}
+.dial div{display:flex;gap:6px}
+.step{flex:1;min-height:44px;border-radius:8px;border:0;background:var(--gry);font-size:20px;font-weight:800}
+.meter{position:relative;height:34px;margin:12px 10px 0;background:linear-gradient(90deg,#1d2230,#3a3f48 50%,#e8e6df);border-radius:8px}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--red);border-radius:2px;transition:left .25s;transform:translateX(-2px)}
+.meter span{position:absolute;bottom:-20px;font-size:12px;color:var(--mu);transform:translateX(-50%)}
+.cond{margin:28px 0 0;padding:0;list-style:none;font-size:14px}
+.cond li{padding:4px 0}.cond li::before{content:"○ ";color:var(--mu)}.cond li.si::before{content:"● ";color:var(--red)}
+.fb{min-height:24px;margin-top:10px;font-weight:600}
+.ov{position:fixed;inset:0;background:rgba(5,6,8,.86);display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
+.ov[hidden]{display:none}
+.ovb{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px;max-width:420px;width:100%}
+.ovb img{display:block;width:min(240px,60vw);margin:8px auto;border-radius:10px;border:1px solid var(--ln)}
+.q{background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-top:10px}
+footer{max-width:560px;margin:auto;padding:0 16px 30px;font-size:13px;color:var(--mu)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{50%{transform:scale(1.08)}}.cell.f{animation:pop .2s}
+</style>
+</head>
+<body>
+<div class="clap"></div>
+<header>
+  <h1 id="home"><span class="tally"></span>Reto Deusto</h1>
+  <div class="chips"><span class="chip">Nivel <b id="cNivel">–</b></span><span class="chip">Racha <b id="cRacha">0</b></span></div>
+</header>
+<main id="app"><p class="mu">Cargando…</p></main>
+<footer>Prototipo del juego de @cursodeusto. Tu progreso se guarda solo en este móvil: no hay registro ni se envía ningún dato.</footer>
+
+<div class="ov" id="share" hidden><div class="ovb">
+  <h3 style="margin:0">Compártelo en tu Story</h3>
+  <img id="shImg" alt="Tarjeta con tu resultado">
+  <p class="sm mu">Al pulsar se copia este texto. Pégalo y añade el sticker de mención a <b>@cursodeusto</b>:</p>
+  <p class="sm" id="shTxt"></p>
+  <p class="sm fb" id="shMsg"></p>
+  <div class="row"><button class="btn" id="shGo">Compartir en Instagram</button><button class="btn sec" id="shCopy">Copiar texto</button><button class="btn sec" id="shX">Cerrar</button></div>
+</div></div>
+
+<script src="three.min.js"></script>
+<script>
+{
+// ====== CONFIGURACIÓN (provisional) ======
+const CONFIG = {
+  nombre: 'Reto Deusto',
+  cuenta: '@cursodeusto',
+  hashtag: '#RetoDeusto',
+  url: 'retodeusto.pages.dev',
+  // Hoja de Google Sheets con los contenidos (pestañas "palabras" y "test"), compartida como "cualquiera con el enlace: lector".
+  // Si se puede leer, sustituye a los contenidos de abajo sin tocar el código.
+  hojaID: '1DVFrZVam9eRJ30H0CjCvW7hmAiQMdIGsu0-8i8njP5E'
+};
+
+// ====== CONTENIDO (mismo formato que tendrá la hoja de cálculo) ======
+const C = {
+palabras: [
+ ['PLANO',1,'Encuadre','Unidad mínima del lenguaje audiovisual','El plano es el fragmento de película rodado sin cortes entre dos puntos de montaje.'],
+ ['CORTE',1,'Montaje','Paso instantáneo de un plano a otro','El corte seco es la transición más usada: une dos planos sin efecto intermedio.'],
+ ['LENTE',1,'Óptica','Forma la imagen sobre el sensor','El objetivo agrupa varias lentes; su focal decide el ángulo de visión.'],
+ ['CAMARA',1,'Cámara','Sin ella no hay toma','La cámara convierte la luz en imagen a través del objetivo y el sensor.'],
+ ['ESCENA',1,'Realización','Acción continua en un mismo espacio y tiempo','Una escena se compone de uno o varios planos.'],
+ ['ENFOQUE',1,'Óptica','Lo que hace el foquista','Enfocar es situar la zona de nitidez sobre el sujeto que importa.'],
+ ['MONTAJE',1,'Montaje','Ordenar y unir los planos','El montaje construye el ritmo y el sentido del relato.'],
+ ['TRIPODE',1,'Cámara','Tres patas para una toma estable','El trípode fija la cámara y permite panorámicas suaves con una buena rótula.'],
+ ['CLAQUETA',1,'Realización','Marca escena, plano y toma','La claqueta sincroniza imagen y sonido y ayuda a organizar el material.'],
+ ['ENCUADRE',1,'Encuadre','Lo que entra y lo que queda fuera','Encuadrar es decidir los límites de la imagen.'],
+ ['FUNDIDO',1,'Montaje','Transición a negro o desde negro','El fundido marca paso de tiempo o cierre de bloque.'],
+ ['RACCORD',2,'Montaje','Continuidad entre planos','Romper el raccord (vestuario, posición, luz) hace que el espectador note el corte.'],
+ ['PICADO',2,'Encuadre','Cámara por encima del sujeto','El picado tiende a empequeñecer al personaje.'],
+ ['CENITAL',2,'Encuadre','Cámara perpendicular desde arriba','El plano cenital mira al sujeto desde la vertical.'],
+ ['ESCALETA',2,'Realización','Guion de un programa por bloques y tiempos','La escaleta ordena las partes de un programa en directo.'],
+ ['FOCAL',2,'Óptica','Se mide en milímetros','La distancia focal determina el ángulo de visión: 24 mm angular, 85 mm tele corto.'],
+ ['CONTRALUZ',2,'Iluminación','La fuente está detrás del sujeto','El contraluz separa al sujeto del fondo y dibuja su silueta.'],
+ ['OBTURADOR',2,'Exposición','Controla el tiempo de exposición','La velocidad de obturación congela o arrastra el movimiento.'],
+ ['ZEBRA',2,'Exposición','Rayas sobre las zonas quemadas','Las zebras avisan de las zonas que superan el nivel de exposición elegido.'],
+ ['RELLENO',2,'Iluminación','Suaviza las sombras de la principal','La luz de relleno controla el contraste del esquema de tres puntos.'],
+ ['STEADICAM',2,'Cámara','Arnés y brazo para moverse sin vibración','La steadicam permite seguimientos fluidos a pie.'],
+ ['KELVIN',3,'Iluminación','Unidad de temperatura de color','3200 K es tungsteno y 5600 K luz día.'],
+ ['ETALONAJE',3,'Montaje','Corrección y estilo de color final','El etalonaje unifica y da intención al color de todos los planos.'],
+ ['DIAFRAGMA',3,'Exposición','Se mide en números f','Cerrar un paso de diafragma reduce la luz a la mitad y aumenta la profundidad de campo.'],
+ ['CROMA',3,'Realización','Fondo verde o azul para sustituir','La incrustación por croma recorta un color uniforme del fondo.'],
+ ['GAMMA',3,'Cámara','Curva que traduce la luz en valores','Las curvas log aplanan la gamma para conservar rango dinámico.'],
+ ['CODEC',3,'Montaje','Comprime y descomprime el vídeo','ProRes, DNxHR o H.264 son códecs con usos distintos.'],
+ ['RECORTE',3,'Iluminación','Luz trasera que perfila hombros y pelo','La luz de recorte despega al sujeto del fondo.'],
+ ['PROXY',3,'Montaje','Copia ligera para editar con fluidez','Se monta con proxies y se conforma con los originales.'],
+ ['ELIPSIS',3,'Montaje','Suprimir tiempo sin que se note','La elipsis omite lo innecesario y el espectador lo reconstruye.']
+].map(([palabra,nivel,modulo,pista,explicacion])=>({palabra,nivel,modulo,pista,explicacion})),
+planos: [
+ {id:'GPG',cat:'e',n:'Gran plano general',niv:1,s:{cy:4,h:26,el:4,fov:40},ex:'El entorno domina y la figura es pequeña: sitúa la acción.'},
+ {id:'PG',cat:'e',n:'Plano general',niv:1,s:{cy:1.2,h:4.6,el:2},ex:'La figura entera con mucho entorno alrededor.'},
+ {id:'PE',cat:'e',n:'Plano entero',niv:1,s:{cy:.92,h:2.05,el:0},ex:'De la cabeza a los pies, con poco aire.'},
+ {id:'PA',cat:'e',n:'Plano americano',niv:1,s:{cy:1.17,h:1.42,el:0},ex:'Corta por las rodillas; nació en el wéstern para ver el revólver.'},
+ {id:'PM',cat:'e',n:'Plano medio',niv:1,s:{cy:1.4,h:.94,el:0},ex:'Corta por la cintura: ideal para conversaciones.'},
+ {id:'PMC',cat:'e',n:'Plano medio corto',niv:2,s:{cy:1.52,h:.68,el:0},ex:'Corta por el pecho: más cercanía sin perder la postura.'},
+ {id:'PP',cat:'e',n:'Primer plano',niv:1,s:{cy:1.6,h:.44,el:0},ex:'Rostro y hombros: transmite emoción.'},
+ {id:'PPP',cat:'e',n:'Primerísimo primer plano',niv:2,s:{cy:1.635,h:.2,el:0,tz:.06},ex:'De la frente a la barbilla: máxima intensidad expresiva.'},
+ {id:'PD',cat:'e',n:'Plano detalle',niv:1,s:{cy:1.672,h:.075,el:0,tz:.095},ex:'Un objeto o una parte del cuerpo, aquí los ojos.'},
+ {id:'NOR',cat:'a',n:'Ángulo normal',niv:1,s:{cy:1.3,h:1.5,el:0,az:.35},ex:'Cámara a la altura de los ojos: mirada neutra.'},
+ {id:'PIC',cat:'a',n:'Picado',niv:1,s:{cy:1,h:2.1,el:38,fov:40,az:.3},ex:'Cámara por encima mirando hacia abajo: empequeñece al personaje.'},
+ {id:'CON',cat:'a',n:'Contrapicado',niv:1,s:{cy:1.35,h:2.3,el:-24,fov:50,az:.3},ex:'Cámara por debajo mirando hacia arriba: engrandece y da poder.'},
+ {id:'CEN',cat:'a',n:'Cenital',niv:2,s:{cy:0,h:2.2,el:89.9,fov:40},ex:'Cámara perpendicular desde arriba: distancia y composición geométrica.'},
+ {id:'NAD',cat:'a',n:'Nadir',niv:2,s:{pos:[.4,.05,.35],mira:[0,2.6,0],el:-90,fov:75},ex:'Cámara perpendicular desde abajo: extrañeza y dramatismo extremo.'},
+ {id:'HOL',cat:'a',n:'Plano holandés',niv:2,s:{cy:1.4,h:1.1,el:0,roll:22,az:.2},ex:'Cámara inclinada sobre su eje (dutch angle): tensión y desequilibrio.'}
+],
+ISO:[100,200,400,800,1600,3200,6400,12800],
+F:['1.4','2','2.8','4','5.6','8','11','16','22'],
+T:['1/8','1/15','1/30','1/60','1/125','1/250','1/500','1/1000','1/2000','1/4000'],
+exposicion: [
+ {t:'Retrato en día nublado',d:'Consigue una exposición correcta.',lk:'nublado',ref:[0,4,4],niv:1,c:[]},
+ {t:'Entrevista a pleno sol',d:'Mucha luz: expón bien.',lk:'dia',ref:[0,5,6],niv:1,c:[]},
+ {t:'Retrato al atardecer',d:'Luz cálida y baja. Expón bien.',lk:'atardecer',ref:[2,3,5],niv:1,c:[]},
+ {t:'Bailarín en pleno salto',d:'Hay que congelar el movimiento.',lk:'dia',ref:[2,4,7],niv:2,mov:1,c:[{p:2,op:'>=',i:8,x:'Velocidad 1/2000 o más rápida para congelar el salto'}]},
+ {t:'Entrevista con fondo desenfocado',d:'Separa al entrevistado del fondo.',lk:'dia',ref:[1,6,4],niv:2,c:[{p:1,op:'<=',i:1,x:'Diafragma f/2 o más abierto'}]},
+ {t:'Actuación callejera de noche',d:'El músico se mueve; evita la trepidación.',lk:'noche',ref:[5,1,4],niv:2,mov:1,c:[{p:2,op:'>=',i:5,x:'Velocidad 1/250 o más rápida'}]},
+ {t:'Plaza nítida de cerca a lejos',d:'Rodando cámara en mano.',lk:'dia',ref:[0,4,5],niv:3,c:[{p:1,op:'>=',i:6,x:'Diafragma f/11 o más cerrado'},{p:2,op:'>=',i:3,x:'Velocidad 1/60 o más rápida (cámara en mano)'}]},
+ {t:'Estelas de luz de noche',d:'Con trípode, buscando arrastre y poco ruido.',lk:'noche',ref:[4,2,3],niv:3,mov:1,c:[{p:2,op:'<=',i:1,x:'Velocidad 1/15 o más lenta'},{p:0,op:'<=',i:1,x:'ISO 200 o menos'}]},
+ {t:'Deporte bajo farolas',d:'Poca luz y mucha acción.',lk:'noche',ref:[4,2,5],niv:3,mov:1,c:[{p:2,op:'>=',i:7,x:'Velocidad 1/1000 o más rápida'},{p:1,op:'>=',i:2,x:'Diafragma f/2.8 o más cerrado para no perder el foco'}]}
+],
+test: [
+ ['¿Qué plano corta al personaje por las rodillas?',['Plano americano','Plano medio','Primer plano'],0],
+ ['¿Qué controla el diafragma?',['La luz y la profundidad de campo','La temperatura de color','El sonido'],0],
+ ['Si pasas de f/4 a f/5.6, ¿cuánta luz entra?',['La mitad','El doble','La misma'],0],
+ ['Si te saltas el eje de 180°, ¿qué ocurre?',['Los personajes parecen cambiar de lado','La imagen se sobreexpone','Aparece un fundido'],0],
+ ['ISO 400, f/8, 1/125. Pasas a f/4: ¿qué velocidad mantiene la exposición?',['1/500','1/250','1/60'],0],
+ ['Un foco de 3200 K con balance a 5600 K se verá…',['Anaranjado','Azulado','Verde'],0]
+]
+};
+const NIV=['Meritorio','Ayudante','Jefe de equipo'];
+
+// ====== UTILIDADES ======
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const fecha=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const diaN=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+let st={nivel:0,racha:0,ultimo:null,diario:{},puntos:{}};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem('retodeusto')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('retodeusto',JSON.stringify(st))}catch(e){}};
+const suma=(mod,n)=>{st.puntos[mod]=(st.puntos[mod]||0)+n;save()};
+const chips=()=>{$('#cNivel').textContent=st.nivel?NIV[st.nivel-1]:'–';$('#cRacha').textContent=st.racha};
+const enIG=/Instagram|FBAN|FBAV/i.test(navigator.userAgent);
+
+// ====== MOTOR 3D: plató con personaje (Three.js) ======
+const R3={ok:false};
+function init3D(){
+  if(R3.ok)return true;if(!window.THREE)return false;
+  const T=THREE,P=Math.PI;if(T.ColorManagement)T.ColorManagement.legacyMode=false;
+  let r;try{r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){return false}
+  r.setPixelRatio(1);r.setSize(1280,720,false);r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,16/9,.005,500);
+  const hemi=new T.HemisphereLight(0xcfe3ff,0x6b5a45,.7);sc.add(hemi);
+  const sun=new T.DirectionalLight(0xfff1dc,2.2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:60});sun.shadow.bias=-.0004;sc.add(sun);sc.add(sun.target);
+  const rim=new T.DirectionalLight(0xdfe8ff,.9);rim.position.set(-4,5,-6);sc.add(rim);
+  const fill=new T.PointLight(0xffe2c8,0,6);fill.position.set(1.2,1.8,2.2);sc.add(fill);
+  // cielo: esfera con degradado por vértices
+  const skyG=new T.SphereGeometry(220,32,16),skyM=new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false});
+  skyG.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(skyG.attributes.position.count*3),3));
+  const sky=new T.Mesh(skyG,skyM);sc.add(sky);
+  const set=new T.Group();sc.add(set);
+  const tex=(w,h,f,rx,ry)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t};
+  const suelo=tex(512,512,g=>{g.fillStyle='#7d776f';g.fillRect(0,0,512,512);for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=128+Math.random()*26|0;g.fillStyle=`rgb(${v},${v-5},${v-12})`;g.fillRect(i*64+2,j*64+2,60,60)}},50,50);
+  const ground=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({map:suelo,roughness:.92}));ground.rotation.x=-P/2;ground.receiveShadow=true;set.add(ground);
+  const ventanas=[];
+  const fachada=(base)=>tex(256,512,g=>{g.fillStyle=base;g.fillRect(0,0,256,512);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,0,256,10);for(let y=24;y<500;y+=64)for(let x=18;x<240;x+=60){g.fillStyle='#2b3440';g.fillRect(x,y,36,44);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x,y,36,6);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x-3,y+44,42,4)}},1,1);
+  const luzV=tex(256,512,g=>{g.fillStyle='#000';g.fillRect(0,0,256,512);for(let y=24;y<500;y+=64)for(let x=18;x<240;x+=60)if(Math.random()<.45){g.fillStyle='#ffcf80';g.fillRect(x,y,36,44)}},1,1);
+  const colores=['#c9b79a','#b08a6e','#d6cbb8','#9aa3a8','#c4a484','#e0d6c2','#8f7f6d'];
+  const edif=(x,z,w,h,d)=>{const m=new T.MeshStandardMaterial({map:fachada(colores[rnd(colores.length)]),roughness:.85,emissive:0xffffff,emissiveMap:luzV,emissiveIntensity:0});m.map.repeat.set(w/8,h/24);m.emissiveMap=m.emissiveMap.clone();m.emissiveMap.needsUpdate=true;m.emissiveMap.repeat.set(w/8,h/24);ventanas.push(m);const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,h/2,z);b.castShadow=b.receiveShadow=true;set.add(b)};
+  for(let i=0;i<9;i++)edif(-22+i*5.4,-13-Math.random()*5,4.8,9+Math.random()*16,5);
+  [[-13,-3],[-14,4],[13,-4],[14,3],[-9,12],[9,13]].forEach(([x,z])=>edif(x,z,5,10+Math.random()*14,5));
+  const verde=new T.MeshStandardMaterial({color:0x3f6b3c,roughness:.9,flatShading:true}),tronco=new T.MeshStandardMaterial({color:0x4a3526,roughness:1});
+  const arbol=(x,z,s)=>{const g=new T.Group();const t=new T.Mesh(new T.CylinderGeometry(.12,.16,2.2,8),tronco);t.position.y=1.1;g.add(t);[[0,2.8,0,1.2],[-.6,2.3,.2,.8],[.6,2.4,-.2,.85],[0,3.4,0,.8]].forEach(([a,b,c,rr])=>{const s2=new T.Mesh(new T.IcosahedronGeometry(rr,1),verde);s2.position.set(a,b,c);g.add(s2)});g.traverse(o=>{o.castShadow=o.receiveShadow=true});g.position.set(x,0,z);g.scale.setScalar(s);set.add(g)};
+  arbol(-4.5,-6,1.1);arbol(5.5,-7,1.3);arbol(-8,2,1);arbol(7.5,1,.9);
+  const farola=[];const metal=new T.MeshStandardMaterial({color:0x22262b,roughness:.4,metalness:.6});
+  [[-3,-3],[3.6,-4]].forEach(([x,z])=>{const p=new T.Mesh(new T.CylinderGeometry(.05,.07,4,10),metal);p.position.set(x,2,z);p.castShadow=true;set.add(p);const bm=new T.MeshStandardMaterial({color:0xfff2d0,emissive:0xffc070,emissiveIntensity:0});const b=new T.Mesh(new T.SphereGeometry(.18,16,12),bm);b.position.set(x,4.05,z);set.add(b);const L=new T.PointLight(0xffb060,0,14,1.6);L.position.set(x,3.9,z);set.add(L);farola.push([bm,L])});
+  const banco=new T.Group();const madera=new T.MeshStandardMaterial({color:0x6b4a30,roughness:.8});[[0,.45,0,1.6,.06,.45],[0,.75,-.2,1.6,.3,.05]].forEach(([x,y,z,w,h,d])=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),madera);b.position.set(x,y,z);banco.add(b)});[-.7,.7].forEach(x=>{const l=new T.Mesh(new T.BoxGeometry(.06,.45,.45),metal);l.position.set(x,.22,0);banco.add(l)});banco.traverse(o=>{o.castShadow=o.receiveShadow=true});banco.position.set(-2.4,0,-1.6);banco.rotation.y=.35;set.add(banco);
+  // personaje
+  const fig=new T.Group(),figM=[];sc.add(fig);
+  const M=(c,ro=.6,me=0)=>{const m=new T.MeshStandardMaterial({color:c,roughness:ro,metalness:me});figM.push(m);return m};
+  const piel=M(0xd59c7a,.55),chaq=M(0x2a3550,.75),cam2=M(0xf1ede4,.85),pant=M(0x3a3936,.85),zap=M(0x1b1511,.35),pelo=M(0x24170f,.9),bl=M(0xf4f1ea,.15),iris=M(0x4a6b4f,.25),pup=M(0x050505,.1),labio=M(0xa45a50,.6);
+  const cap=(ra,l)=>new T.CapsuleGeometry(ra,l,10,20),sph=(ra,a,b)=>new T.SphereGeometry(ra,40,28,0,P*2,0,a||P);
+  const add=(geo,mat,p,ro=[0,0,0],s=[1,1,1])=>{const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.set(...ro);m.scale.set(...s);m.castShadow=m.receiveShadow=true;fig.add(m);return m};
+  for(const sx of [-1,1]){
+    add(cap(.048,.15),zap,[sx*.1,.05,.045],[P/2,0,0],[1,1,.8]);
+    add(cap(.056,.36),pant,[sx*.1,.3,0]);
+    add(cap(.076,.34),pant,[sx*.1,.72,0],[0,0,sx*.03]);
+    add(sph(.062),chaq,[sx*.18,1.43,0],[0,0,0],[1,.85,.9]);
+    add(cap(.048,.24),chaq,[sx*.225,1.25,0],[0,0,sx*.1]);
+    add(cap(.042,.22),chaq,[sx*.25,.97,.02],[-.08,0,sx*.04]);
+    add(sph(.043),piel,[sx*.255,.79,.03],[0,0,0],[.7,1.25,.95]);
+    add(sph(.021),piel,[sx*.093,1.665,-.005],[0,0,0],[.45,1,.8]);
+    add(sph(.0145),bl,[sx*.036,1.672,.08]);
+    add(sph(.0078),iris,[sx*.036,1.672,.0925]);
+    add(sph(.0042),pup,[sx*.036,1.672,.0985]);
+    add(new T.BoxGeometry(.034,.007,.012),pelo,[sx*.037,1.694,.09],[0,0,-sx*.12]);
+  }
+  add(cap(.12,.08),pant,[0,.93,0],[0,0,P/2],[1,1,.7]);
+  add(cap(.16,.36),chaq,[0,1.2,0],[0,0,0],[1.1,1,.62]);
+  add(new T.CylinderGeometry(.058,.07,.05,24),cam2,[0,1.505,.005]);
+  add(new T.CylinderGeometry(.045,.001,.16,3),cam2,[0,1.41,.088],[-.1,P/3,0],[1,1,.25]);
+  add(new T.CylinderGeometry(.048,.052,.1,20),piel,[0,1.535,0]);
+  add(sph(.1),piel,[0,1.66,0],[0,0,0],[.92,1.18,1]);
+  add(sph(.108,P/2),pelo,[0,1.672,-.01],[-.38,0,0],[.98,1.12,1.07]);
+  add(sph(.1),pelo,[0,1.64,-.035],[0,0,0],[.95,1.02,.88]);
+  add(sph(.017),piel,[0,1.645,.092],[.2,0,0],[.65,1.15,1]);
+  add(new T.BoxGeometry(.042,.007,.01),labio,[0,1.604,.0895]);
+  Object.assign(R3,{ok:true,T,r,sc,cam,hemi,sun,rim,fill,sky,skyG,set,fig,figM,ventanas,farola,ground});
+  look('dia');return true;
+}
+const LOOKS={
+  dia:{cie:[0x4f86c6,0xe4ecf0],hemi:.75,sun:[0xfff1dc,2.4,[6,10,7]],rim:.9,exp:.85,win:0,lamp:0,fog:0xdfe8ee},
+  nublado:{cie:[0x8a96a3,0xd3d8dc],hemi:1.25,sun:[0xffffff,.45,[3,12,5]],rim:.3,exp:.95,win:0,lamp:0,fog:0xcfd4d8},
+  atardecer:{cie:[0x33456e,0xf4a259],hemi:.45,sun:[0xffa860,2.6,[-9,2.6,5]],rim:.25,exp:1.05,win:.25,lamp:0,fog:0xd79a68},
+  noche:{cie:[0x03060f,0x1b2744],hemi:.12,sun:[0x9fb4ff,.25,[-4,10,3]],rim:.35,exp:1.5,win:1,lamp:1,fog:0x0d1424}
+};
+function look(n){
+  const L=LOOKS[n],R=R3,T=R.T,c0=new T.Color(L.cie[0]),c1=new T.Color(L.cie[1]),pos=R.skyG.attributes.position,col=R.skyG.attributes.color;
+  for(let i=0;i<pos.count;i++){const t=Math.max(0,Math.min(1,pos.getY(i)/90));const c=c1.clone().lerp(c0,Math.pow(t,.6));col.setXYZ(i,c.r,c.g,c.b)}col.needsUpdate=true;
+  R.hemi.intensity=L.hemi;R.sun.color.setHex(L.sun[0]);R.sun.intensity=L.sun[1];R.sun.position.set(...L.sun[2]);R.rim.intensity=L.rim;
+  R.sc.fog=new T.Fog(L.fog,35,170);R.r.toneMappingExposure=L.exp;
+  R.ventanas.forEach(m=>m.emissiveIntensity=L.win*.9);R.farola.forEach(([m,l])=>{m.emissiveIntensity=L.lamp*2;l.intensity=L.lamp*3});
+  R.fill.intensity=n==='noche'?1.2:0;R.look=n;
+}
+// toma: cy = altura del centro del encuadre, h = alto del cuadro a la distancia del sujeto, el = elevación (º), roll = inclinación (º)
+function toma3d(o){
+  const R=R3,P=Math.PI,fov=o.fov||30;R.cam.fov=fov;R.cam.updateProjectionMatrix();
+  const d=o.d||(o.h/2)/Math.tan(fov*P/360),e=o.el*P/180;
+  const tz=o.tz||0;R.cam.position.set(Math.sin(o.az||0)*Math.cos(e)*d,o.cy+Math.sin(e)*d,tz+Math.cos(o.az||0)*Math.cos(e)*d);
+  R.cam.up.set(0,1,0);if(Math.abs(o.el)>85)R.cam.up.set(0,0,-1);
+  if(o.pos){R.cam.position.set(...o.pos);R.cam.up.set(0,0,-1);R.cam.lookAt(...o.mira)}else R.cam.lookAt(0,o.cy,tz);if(o.roll)R.cam.rotateZ(o.roll*P/180);
+}
+function pinta3d(cv,o,lk){
+  if(!init3D())return false;look(lk||'dia');toma3d(o);R3.r.render(R3.sc,R3.cam);
+  const x=cv.getContext('2d');x.drawImage(R3.r.domElement,0,0,cv.width,cv.height);return true;
+}
+// dos capas para el triángulo de exposición: fondo (sin personaje, pero con su sombra) y personaje sobre transparente
+function capas3d(o,lk){
+  if(!init3D())return null;const R=R3;look(lk);toma3d(o);
+  const copia=()=>{const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(R.r.domElement,0,0);return c};
+  R.figM.forEach(m=>{m.colorWrite=false;m.depthWrite=false});R.r.render(R.sc,R.cam);const bg=copia();
+  R.figM.forEach(m=>{m.colorWrite=true;m.depthWrite=true});R.set.visible=false;R.sky.visible=false;R.r.setClearColor(0,0);R.r.render(R.sc,R.cam);const fg=copia();
+  R.set.visible=true;R.sky.visible=true;return {bg,fg};
+}
+
+// ====== MENÚ ======
+const icoT=`<svg viewBox="0 0 96 72"><g font-family="Archivo" font-weight="800" font-size="16" text-anchor="middle">${['C','O','R','T','E'].map((l,i)=>`<rect x="${6+i*17}" y="26" width="15" height="20" rx="3" fill="${['#e5322d','#3a3f48','#f2b705','#e5322d','#3a3f48'][i]}"/><text x="${13.5+i*17}" y="41" fill="#fff">${l}</text>`).join('')}</g></svg>`;
+let icoPurl='';
+const icoP=()=>{if(!icoPurl&&init3D()){const c=document.createElement('canvas');c.width=384;c.height=216;pinta3d(c,{cy:1.25,h:3,el:6,az:.5},'atardecer');icoPurl=c.toDataURL('image/jpeg',.85)}return icoPurl?`<img src="${icoPurl}" alt="" style="width:96px;height:72px;object-fit:cover;border-radius:8px">`:icoE};
+const icoE=`<svg viewBox="0 0 96 72"><circle cx="48" cy="36" r="26" fill="#3a3f48"/>${[0,60,120,180,240,300].map(a=>`<path d="M48 36 L48 12 A24 24 0 0 1 68.8 24Z" fill="#f3f1ec" opacity=".85" transform="rotate(${a} 48 36)" stroke="#121418" stroke-width="2"/>`).join('')}<circle cx="48" cy="36" r="8" fill="#0b0c0f"/></svg>`;
+
+function menu(){
+  location.hash='';
+  if(!st.nivel)return test();
+  const hecho=st.diario[fecha()+'_'+st.nivel];
+  app.innerHTML=`${enIG?`<div class="aviso">Estás jugando dentro de Instagram. Para guardar tu racha, abre el menú ⋯ y elige “Abrir en el navegador”; después añade el juego a la pantalla de inicio.</div>`:''}
+  <h2>¿Toma buena o repetimos?</h2><p class="mu">Tres pruebas del curso de cámara, realización y montaje. Nivel: <b>${NIV[st.nivel-1]}</b>.</p>
+  <button class="card" data-go="toma">${icoT}<div><h3>Toma del día</h3><p>Adivina la palabra técnica en 6 intentos. Es la misma para todo tu nivel.</p><span class="st">${hecho?(hecho.gano?'Hecha hoy ✓':'Hoy no salió'):'Pendiente hoy'}</span></div></button>
+  <button class="card" data-go="plano">${icoP()}<div><h3>¿Qué plano es?</h3><p>8 fotogramas en 3D: escala de plano y angulación (picado, cenital, nadir, holandés…).</p></div></button>
+  <button class="card" data-go="exposicion">${icoE}<div><h3>Triángulo de exposición</h3><p>Ajusta ISO, diafragma y velocidad para clavar la toma.</p></div></button>
+  <div class="res"><h3>Tu ficha</h3>${Object.keys(st.puntos).length?Object.entries(st.puntos).map(([m,n])=>`<div class="bar"><span>${esc(m)}</span><b>${n} pts</b></div>`).join(''):'<p class="mu sm">Aún no tienes puntos. Empieza por la Toma del día.</p>'}
+  <div class="row"><button class="btn sec" id="cambiar">Cambiar de nivel</button></div></div>`;
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
+  $('#cambiar').onclick=()=>test(true);
+}
+function ir(v){location.hash=v;({toma:()=>toma(false),plano,exposicion})[v]()}
+
+// ====== TEST DE COLOCACIÓN ======
+function test(cambio){
+  let i=0,bien=0;const qs=C.test;
+  const pinta=()=>{
+    if(i===qs.length){const r=bien/qs.length;st.nivel=r<.4?1:r<.75?2:3;save();chips();return fin()}
+    const [q,o,c]=qs[i];const ord=shuf(o.map((t,k)=>[t,k]));
+    app.innerHTML=`<h2>${i===0?'¿Cuál es tu nivel?':'Pregunta '+(i+1)+' de '+qs.length}</h2><p class="mu">${i===0?'Unas preguntas rápidas para proponerte un nivel. Puedes cambiarlo después.':''}</p>
+    <div class="q"><p><b>${esc(q)}</b></p><div class="opts" style="grid-template-columns:1fr">${ord.map(([t,k])=>`<button class="opt" data-k="${k}">${esc(t)}</button>`).join('')}</div></div>
+    ${cambio||i?`<div class="row">${[1,2,3].map(n=>`<button class="btn sec" data-n="${n}">Elegir ${NIV[n-1]}</button>`).join('')}</div>`:''}`;
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(+b.dataset.k===c)bien++;i++;pinta()});
+    app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{st.nivel=+b.dataset.n;save();chips();menu()});
+  };
+  const fin=()=>{app.innerHTML=`<h2>Nivel ${NIV[st.nivel-1]}</h2><p class="mu">Has acertado ${bien} de ${qs.length}. ${['Empezamos por lo básico, con explicaciones en cada respuesta.','Tienes base: retos aplicados y más tipos de plano.','Vas sobrado: términos avanzados y condiciones exigentes.'][st.nivel-1]}</p><div class="row"><button class="btn" id="ok">¡Acción!</button></div>`;$('#ok').onclick=menu};
+  pinta();
+}
+
+// ====== TOMA DEL DÍA ======
+let W=null;
+const evalua=(g,s)=>{const r=Array(g.length).fill('no'),q=s.split('');for(let i=0;i<g.length;i++)if(g[i]===s[i]){r[i]='ok';q[i]=null}for(let i=0;i<g.length;i++)if(r[i]!=='ok'){const j=q.indexOf(g[i]);if(j>-1){r[i]='casi';q[j]=null}}return r};
+function toma(practica){
+  const lista=C.palabras.filter(p=>p.nivel===st.nivel);
+  const p=practica?lista[rnd(lista.length)]:lista[diaN()%lista.length];
+  const k=fecha()+'_'+st.nivel,prev=!practica&&st.diario[k]&&st.diario[k].p===p.palabra?st.diario[k]:null;
+  W={p,practica,k,filas:prev?prev.filas:[],fin:!!prev,gano:prev?prev.gano:false,act:''};
+  pintaToma();
+}
+function pintaToma(){
+  const L=W.p.palabra.length,teclas=['QWERTYUIOP','ASDFGHJKLÑ','ZXCVBNM⌫'];
+  const est={};W.filas.forEach(f=>evalua(f,W.p.palabra).forEach((r,i)=>{const l=f[i],o={ok:3,casi:2,no:1};if(!est[l]||o[r]>o[est[l]])est[l]=r}));
+  let filas='';for(let r=0;r<6;r++){const g=W.filas[r]||(r===W.filas.length?W.act:''),ev=W.filas[r]?evalua(g,W.p.palabra):[];for(let i=0;i<L;i++)filas+=`<div class="cell ${ev[i]||''}${!W.filas[r]&&g[i]?' f':''}">${esc(g[i]||'')}</div>`}
+  app.innerHTML=`<h2>Toma del día${W.practica?' · práctica':''}</h2>
+  <div class="clue"><small>¿Qué término es? · ${L} letras · ${esc(W.p.modulo)}</small><b>${esc(W.p.pista)}</b></div>
+  <div class="leg"><span><i class="ok"></i>Letra en su sitio</span><span><i class="casi"></i>Está, pero en otro sitio</span><span><i class="no"></i>No está</span></div>
+  <div class="grid" style="grid-template-columns:repeat(${L},minmax(0,44px))">${filas}</div>
+  ${W.fin?`<div class="res"><h3>${W.gano?'¡Toma buena! '+W.filas.length+'/6':'Corten. Era '+esc(W.p.palabra)}</h3><p>${esc(W.p.explicacion)}</p>
+  <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Practicar otra</button><button class="btn sec" id="volver">Menú</button></div></div>`:
+  `<div class="kb">${teclas.map(f=>`<div class="kr">${[...f].map(t=>`<button class="key ${t==='⌫'?'w':''} ${est[t]||''}" data-t="${t}" aria-label="${t==='⌫'?'Borrar':t}">${t}</button>`).join('')}</div>`).join('')}</div>
+  <button class="btn enviar" id="enviar">Enviar palabra</button><p class="fb" id="fb"></p>`}`;
+  app.querySelectorAll('.key').forEach(b=>b.onclick=()=>tecla(b.dataset.t));
+  const en=$('#enviar');if(en)en.onclick=()=>tecla('↵');
+  if(W.fin){$('#comp').onclick=()=>compartir({juego:'Toma del día',big:W.gano?W.filas.length+'/6':'X/6',filas:W.filas.map(f=>evalua(f,W.p.palabra)),texto:`Toma del día ${fecha()}: ${W.gano?W.filas.length:'X'}/6 en nivel ${NIV[st.nivel-1]}. ¿Te atreves?`});$('#otra').onclick=()=>toma(true);$('#volver').onclick=menu}
+}
+function tecla(t){
+  if(!W||W.fin)return;const L=W.p.palabra.length;
+  if(t==='⌫')W.act=W.act.slice(0,-1);
+  else if(t==='↵'){if(W.act.length<L){pintaToma();$('#fb').textContent='Faltan letras';return}
+    W.filas.push(W.act);W.act='';const g=W.filas[W.filas.length-1]===W.p.palabra;
+    if(g||W.filas.length===6){W.fin=true;W.gano=g;if(g)suma(W.p.modulo,7-W.filas.length);
+      if(!W.practica){st.racha=g?(st.ultimo===fecha(-1)||st.ultimo===fecha()?st.racha+(st.ultimo===fecha()?0:1):1):0;st.ultimo=fecha();st.diario[W.k]={p:W.p.palabra,filas:W.filas,gano:g};save();chips()}}}
+  else if(W.act.length<L)W.act+=t;
+  pintaToma();
+}
+document.addEventListener('keydown',e=>{if(!W||location.hash!=='#toma'||e.metaKey||e.ctrlKey)return;const k=e.key.toUpperCase();if(k==='ENTER')tecla('↵');else if(k==='BACKSPACE')tecla('⌫');else if(/^[A-ZÑ]$/.test(k))tecla(k)});
+
+// ====== ¿QUÉ PLANO ES? ======
+function plano(){
+  const disp=C.planos.filter(p=>p.niv<=st.nivel),esc8=shuf(disp.filter(p=>p.cat==='e')),ang=shuf(disp.filter(p=>p.cat==='a'));
+  const nA=st.nivel===1?2:4,orden=shuf(ang.concat(ang).slice(0,nA).concat(esc8.concat(esc8).slice(0,8-nA)));
+  const looks=['dia','atardecer','nublado','dia'];let i=0,ok=0;
+  const pinta=()=>{
+    if(i===8)return final();
+    const p=orden[i],n=st.nivel===1?3:4,del=C.planos.filter(q=>q.cat===p.cat&&q.niv<=Math.max(2,st.nivel));let ops;
+    if(st.nivel===3){const k=del.indexOf(p);ops=del.filter((q,j)=>q!==p&&Math.abs(j-k)<=2)}else ops=del.filter(q=>q!==p&&q.niv<=st.nivel);
+    ops=shuf(shuf(ops).slice(0,n-1).concat(p));
+    app.innerHTML=`<h2>${p.cat==='e'?'¿Qué plano es?':'¿Qué angulación es?'}</h2><div class="bar"><span>Fotograma ${i+1} de 8</span><span>Aciertos <b>${ok}</b></span></div>
+    <div class="mon" style="margin-top:8px"><span class="rec"><span class="tally"></span>REC</span><canvas id="vista" width="1280" height="720" style="display:block;width:100%;aspect-ratio:16/9"></canvas></div>
+    <div class="opts">${ops.map(o=>`<button class="opt" data-id="${o.id}">${esc(o.n)}</button>`).join('')}</div><p class="fb" id="fb"></p>`;
+    const s3=Object.assign({},p.s);if(p.cat==='e'&&s3.az===undefined)s3.az=(Math.random()-.5)*(s3.tz?.25:.9);
+    if(!pinta3d($('#vista'),s3,looks[i%4]))$('#fb').textContent='Tu navegador no puede mostrar la escena 3D.';
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const bien=b.dataset.id===p.id;if(bien){ok++;suma('Encuadre',1)}
+      app.querySelectorAll('.opt').forEach(x=>{x.disabled=true;x.classList.add(x.dataset.id===p.id?'bien':'mal')});
+      $('#fb').innerHTML=`${bien?'¡Bien!':'No.'} <span class="mu">${esc(p.n)}: ${esc(p.ex)}</span><div class="row"><button class="btn" id="sig">${i<7?'Siguiente':'Ver resultado'}</button></div>`;
+      $('#sig').onclick=()=>{i++;pinta()};$('#sig').focus();
+    });
+  };
+  const final=()=>{app.innerHTML=`<h2>${ok>=7?'Ojo de director':ok>=5?'Buen ojo':'Hay que repasar planos y ángulos'}</h2><div class="res"><h3>${ok}/8 planos</h3><p class="mu">Nivel ${NIV[st.nivel-1]}.</p>
+    <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
+    $('#comp').onclick=()=>compartir({juego:'¿Qué plano es?',big:ok+'/8',texto:`He reconocido ${ok}/8 planos y ángulos en ${CONFIG.nombre}. ¿Cuántos sacas tú?`});$('#otra').onclick=plano;$('#volver').onclick=menu};
+  pinta();
+}
+
+// ====== TRIÁNGULO DE EXPOSICIÓN ======
+function exposicion(){
+  const pool=C.exposicion.filter(e=>e.niv===st.nivel),ronda=shuf(pool).slice(0,3);let i=0,ok=0;
+  const pinta=()=>{
+    if(i===ronda.length)return final();
+    const e=ronda[i],v=e.ref.slice(),max=[C.ISO.length,C.F.length,C.T.length];let intentos=0,resuelto=false;
+    do{for(let k=0;k<2;k++){const p=rnd(3);v[p]=Math.min(max[p]-1,Math.max(0,v[p]+(rnd(2)?1:-1)*(1+rnd(2))))}}while(desv(v,e.ref)===0);
+    app.innerHTML=`<h2>${esc(e.t)}</h2><div class="bar"><span>Escena ${i+1} de ${ronda.length}</span><span>Resueltas <b>${ok}</b></span></div><p class="mu">${esc(e.d)}</p>
+    <div class="mon"><span class="rec"><span class="tally"></span>REC</span><div class="lay"><canvas id="cb" width="1280" height="720"></canvas><canvas id="cf" width="1280" height="720"></canvas><canvas id="cn" width="320" height="180"></canvas></div></div>
+    <div class="meter" aria-label="Fotómetro"><i id="aguja"></i>${[-3,-2,-1,0,1,2,3].map(n=>`<span style="left:${(n+3)/6*100}%">${n>0?'+'+n:n}</span>`).join('')}</div>
+    <div class="ctr">${['ISO','Diafragma','Velocidad'].map((l,p)=>`<div class="dial"><small>${l}</small><b id="v${p}"></b><div><button class="step" data-p="${p}" data-d="-1" aria-label="${l} menos">−</button><button class="step" data-p="${p}" data-d="1" aria-label="${l} más">+</button></div></div>`).join('')}</div>
+    ${e.c.length?`<ul class="cond">${e.c.map((c,k)=>`<li id="c${k}">${esc(c.x)}</li>`).join('')}</ul>`:''}
+    <p class="fb" id="fb"></p><div class="row" id="acc"><button class="btn" id="comprobar">Comprobar</button><button class="btn sec" id="saltar">Saltar</button></div>`;
+    const L=capas3d({cy:.95,h:2.3,el:2,az:.35,fov:16},e.lk);
+    if(L)$('#cb').getContext('2d').drawImage(L.bg,0,0);else $('#fb').textContent='Tu navegador no puede mostrar la escena 3D.';
+    {const x=$('#cn').getContext('2d'),im=x.createImageData(320,180);for(let k=0;k<im.data.length;k+=4){const g=rnd(256);im.data[k]=im.data[k+1]=im.data[k+2]=g;im.data[k+3]=255}x.putImageData(im,0,0)}
+    const upd=()=>{
+      const o=desv(v,e.ref);$('#v0').textContent=C.ISO[v[0]];$('#v1').textContent='f/'+C.F[v[1]];$('#v2').textContent=C.T[v[2]];
+      $('#aguja').style.left=(Math.max(-3,Math.min(3,o))+3)/6*100+'%';
+      const br=Math.pow(1.5,o).toFixed(2),w=$('#cb').clientWidth||360;
+      $('#cb').style.filter=`blur(${(Math.max(0,4.5-v[1])*w*.0045).toFixed(1)}px) brightness(${br})`;$('#cf').style.filter=`brightness(${br})`;
+      if(L){const x=$('#cf').getContext('2d'),n=e.mov?Math.max(0,7-v[2]):0,dx=n*7;x.clearRect(0,0,1280,720);
+        if(!n)x.drawImage(L.fg,0,0);else for(let k=0;k<=8;k++){x.globalAlpha=1/(k+1);x.drawImage(L.fg,-dx/2+dx*k/8,0)}x.globalAlpha=1}
+      $('#cn').style.opacity=Math.max(0,(v[0]-3)*.12);
+      e.c.forEach((c,k)=>$('#c'+k).classList.toggle('si',cumple(v,c)));
+    };
+    app.querySelectorAll('.step').forEach(b=>b.onclick=()=>{if(resuelto)return;const p=+b.dataset.p;v[p]=Math.min(max[p]-1,Math.max(0,v[p]+ +b.dataset.d));upd()});
+    $('#comprobar').onclick=()=>{
+      if(resuelto)return;intentos++;const o=desv(v,e.ref),fall=e.c.filter(c=>!cumple(v,c));
+      if(o===0&&!fall.length){resuelto=true;ok++;suma('Exposición',e.niv);fin('¡Toma buena! Exposición correcta'+(e.c.length?' y condiciones cumplidas.':'.'))}
+      else{const m=[];if(o)m.push(o>0?`Sobreexpuesta ${o} paso${o>1?'s':''}`:`Subexpuesta ${-o} paso${o<-1?'s':''}`);fall.forEach(c=>m.push('Falta: '+c.x.toLowerCase()));
+        $('#fb').textContent=m.join('. ')+'.';if(intentos>=4){resuelto=true;fin('Una solución: ISO '+sol(e))}}
+    };
+    $('#saltar').onclick=()=>{resuelto=true;fin('Una solución: ISO '+sol(e))};
+    const fin=t=>{$('#fb').textContent=t;$('#acc').innerHTML=`<button class="btn" id="sig">${i<ronda.length-1?'Siguiente escena':'Ver resultado'}</button>`;$('#sig').onclick=()=>{i++;pinta()};$('#sig').focus()};
+    upd();
+  };
+  const final=()=>{app.innerHTML=`<h2>${ok===ronda.length?'Exposición de manual':'Sigue practicando el triángulo'}</h2><div class="res"><h3>${ok}/${ronda.length} escenas resueltas</h3><p class="mu">Recuerda: cada paso de ISO, diafragma o velocidad duplica o divide la luz por dos.</p>
+    <div class="row"><button class="btn" id="comp">Compartir resultado</button><button class="btn sec" id="otra">Otra ronda</button><button class="btn sec" id="volver">Menú</button></div></div>`;
+    $('#comp').onclick=()=>compartir({juego:'Triángulo de exposición',big:ok+'/'+ronda.length,texto:`He clavado ${ok}/${ronda.length} exposiciones en ${CONFIG.nombre}. ¿ISO, diafragma o velocidad?`});$('#otra').onclick=exposicion;$('#volver').onclick=menu};
+  pinta();
+}
+const desv=(v,r)=>(v[0]-r[0])-(v[1]-r[1])-(v[2]-r[2]);
+const cumple=(v,c)=>c.op==='>='?v[c.p]>=c.i:v[c.p]<=c.i;
+function sol(e){for(let a=0;a<C.ISO.length;a++)for(let b=0;b<C.F.length;b++)for(let c=0;c<C.T.length;c++){const v=[a,b,c];if(desv(v,e.ref)===0&&e.c.every(x=>cumple(v,x)))return `${C.ISO[a]}, f/${C.F[b]}, ${C.T[c]}.`}return '—'}
+
+// ====== TARJETA PARA COMPARTIR (1080×1920, formato Story) ======
+let SH=null;
+async function compartir(o){
+  try{await document.fonts.ready}catch(e){}
+  const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const x=cv.getContext('2d');
+  x.fillStyle='#121418';x.fillRect(0,0,1080,1920);
+  for(let i=-2;i<40;i++){x.fillStyle=i%2?'#121418':'#f3f1ec';x.beginPath();x.moveTo(i*60,0);x.lineTo(i*60+60,0);x.lineTo(i*60+120,70);x.lineTo(i*60+60,70);x.fill()}
+  x.fillStyle='#e5322d';x.beginPath();x.arc(110,190,22,0,7);x.fill();
+  x.fillStyle='#f3f1ec';x.font='800 64px Archivo, sans-serif';x.fillText(CONFIG.nombre.toUpperCase(),150,212);
+  x.fillStyle='#a3a8b3';x.font='400 40px Archivo, sans-serif';x.fillText(o.juego+' · '+fecha().split('-').reverse().join('/'),88,300);
+  x.fillStyle='#f3f1ec';x.font='800 260px Archivo, sans-serif';x.fillText(o.big,80,600);
+  let y=680;
+  if(o.filas){const L=o.filas[0].length,s=Math.min(110,Math.floor(880/L)-12);o.filas.forEach(f=>{f.forEach((r,i)=>{x.fillStyle={ok:'#e5322d',casi:'#f2b705',no:'#3a3f48'}[r];x.beginPath();x.roundRect?x.roundRect(88+i*(s+12),y,s,s,12):x.rect(88+i*(s+12),y,s,s);x.fill()});y+=s+12})}
+  x.fillStyle='#a3a8b3';x.font='600 44px Archivo, sans-serif';x.fillText('Nivel '+NIV[st.nivel-1]+'   ·   Racha '+st.racha,88,o.filas?Math.max(y+60,1000):y+40);
+  x.strokeStyle='rgba(255,255,255,.25)';x.setLineDash([14,12]);x.lineWidth=3;x.strokeRect(60,1380,960,330);x.setLineDash([]);
+  x.fillStyle='#f3f1ec';x.font='400 44px Archivo, sans-serif';x.fillText('¿Te atreves? Juega en la bio de',100,1470);
+  x.fillStyle='#e5322d';x.font='800 120px Archivo, sans-serif';x.fillText(CONFIG.cuenta,96,1610);
+  x.fillStyle='#a3a8b3';x.font='400 38px Archivo, sans-serif';x.fillText(CONFIG.hashtag+'   '+CONFIG.url,100,1680);
+  const texto=o.texto+' '+CONFIG.cuenta+' '+CONFIG.hashtag;
+  $('#shImg').src=cv.toDataURL('image/png');$('#shTxt').textContent=texto;$('#shMsg').textContent='';$('#share').hidden=false;
+  SH={texto,file:null};cv.toBlob(b=>{if(b)SH.file=new File([b],'reto-deusto.png',{type:'image/png'})},'image/png');
+}
+const copiar=()=>{try{navigator.clipboard.writeText(SH.texto).catch(()=>{})}catch(e){}};
+$('#shCopy').onclick=()=>{copiar();$('#shMsg').textContent='Texto copiado.'};
+$('#shX').onclick=()=>{$('#share').hidden=true};
+$('#shGo').onclick=()=>{
+  copiar();
+  const f=SH.file;
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(()=>{$('#shMsg').textContent='En Instagram, pega el texto y añade el sticker de mención.'}).catch(e=>{if(e.name!=='AbortError')ayuda()})}
+  else ayuda();
+};
+const ayuda=()=>{$('#shMsg').textContent='Este navegador no deja compartir la imagen directamente. Mantén pulsada la imagen para guardarla, súbela a tu Story y pega el texto (ya está copiado).'};
+
+// ====== CONTENIDO REMOTO OPCIONAL (Google Sheets publicado como CSV) ======
+const csv=t=>{const R=[];let f=[''],q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f[f.length-1]+='"';i++}else q=false}else f[f.length-1]+=c}else if(c==='"')q=true;else if(c===',')f.push('');else if(c==='\n'){R.push(f);f=['']}else if(c!=='\r')f[f.length-1]+=c}if(f.length>1||f[0])R.push(f);return R};
+async function cargaHoja(){
+  if(!CONFIG.hojaID)return;
+  const leer=async h=>{const ctl=new AbortController();setTimeout(()=>ctl.abort(),4000);const r=await fetch(`https://docs.google.com/spreadsheets/d/${CONFIG.hojaID}/gviz/tq?tqx=out:csv&sheet=${h}`,{signal:ctl.signal});if(!r.ok)throw 0;return csv(await r.text()).slice(1)};
+  try{const p=(await leer('palabras')).map(f=>({palabra:(f[0]||'').trim().toUpperCase(),nivel:parseInt(f[1])||1,modulo:f[2]||'',pista:f[3]||'',explicacion:f[4]||''})).filter(x=>/^[A-ZÑ]{5,9}$/.test(x.palabra));
+    if([1,2,3].every(n=>p.some(x=>x.nivel===n)))C.palabras=p}catch(e){}
+  try{const t=(await leer('test')).filter(f=>f[0]&&f[1]&&f[2]).map(f=>[f[0],f.slice(1,4).filter(Boolean),0]);if(t.length>=3)C.test=t}catch(e){}
+}
+
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+$('#home').onclick=menu;
+cargaHoja().finally(()=>{chips();const h=location.hash.slice(1);if(st.nivel&&['toma','plano','exposicion'].includes(h))ir(h);else menu()});
+}
+</script>
+</body>
+</html>
